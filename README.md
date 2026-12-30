@@ -6,6 +6,10 @@ Jailpanion is a clean, unpersonalized, open-source companion stack for a jailbro
 
 No personal names, handles, local paths, private IP addresses, certificates, or tokens are included in this repository. The project contains no references to commercial console brands or official companion applications.
 
+## Compatibility note
+
+Jailpanion is designed to be as broad as possible for jailbroken GoldHEN console environments and does **not** hardcode a firmware version. **Only firmware 13.52 has been tested (on one original-model console). Other firmware versions, console revisions, and GoldHEN builds are untested and not guaranteed.** Firmware 13.52 support is intentionally prioritized because newer jailbreaks may be less stable. If you run a different version, build the console components against an SDK/toolchain matching your environment and validate on-device before relying on remote/WAN features.
+
 ---
 
 ## Repository layout

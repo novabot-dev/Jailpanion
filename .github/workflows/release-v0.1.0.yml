@@ -1,4 +1,4 @@
-name: Release v0.1.0
+﻿name: iOS IPA v0.1.0
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-v0.1.0
+  group: ios-ipa-v0.1.0
   cancel-in-progress: false
 
 env:
@@ -19,7 +19,7 @@ env:
 
 jobs:
   validate:
-    name: Unit, schema, branding, DM & privacy checks
+    name: Validate schemas, branding, DM/privacy, and Swift core
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -35,87 +35,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install jsonschema
 
-      - name: Install C/C++ toolchain and SVG converter
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential libsqlite3-dev librsvg2-bin
-
       - name: Python validation suite
         run: python -m unittest discover -s tests -v
-
-      - name: PRX state unit tests
-        run: make -C prx_plugin test
-
-      - name: Bootstrap installer unit tests
-        run: make -C pkg_bootstrap test
-
-      - name: Daemon unit tests (HMAC, UPnP SOAP, DM sorting/privacy, queue)
-        run: make -C daemon test
-
-  build-console:
-    name: Build PRX, daemon ELF, and bootstrap fPKG
-    needs: validate
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-
-      - name: Install toolchain and deterministic SVG converter
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential libsqlite3-dev librsvg2-bin
-
-      - name: Build status PRX and host harness
-        run: make -C prx_plugin all
-
-      - name: Build jailpaniond.elf
-        run: make -C daemon build/jailpaniond.elf
-
-      - name: Build bootstrap installer
-        run: make -C pkg_bootstrap all
-
-      - name: Convert vector SVG branding to deterministic PNGs
-        run: |
-          python scripts/convert_branding.py \
-            --out build/generated \
-            --appiconset build/generated/AppIcon.appiconset
-
-      - name: Compute manifest digests and pack bootstrap fPKG
-        run: |
-          mkdir -p build/fpkg_assets
-          cp daemon/build/jailpaniond.elf build/fpkg_assets/jailpaniond.elf
-          cp prx_plugin/build/jailpanion_status.prx build/fpkg_assets/jailpanion_status.prx
-          cp pkg_bootstrap/assets/config.json build/fpkg_assets/config.json
-          cp build/generated/icon0.png build/fpkg_assets/icon0.png
-          python scripts/build_fpkg.py \
-            --assets-dir build/fpkg_assets \
-            --manifest-template pkg_bootstrap/manifest.json \
-            --output build/jailpanion-bootstrap-v0.1.0.fpkg
-
-      - name: Stage console release artifacts
-        run: |
-          mkdir -p dist/console
-          cp prx_plugin/build/jailpanion_status.prx dist/console/
-          cp daemon/build/jailpaniond.elf dist/console/
-          cp pkg_bootstrap/build/bootstrap_installer dist/console/
-          cp build/fpkg_assets/manifest.json dist/console/
-          cp build/jailpanion-bootstrap-v0.1.0.fpkg dist/console/
-          cp build/generated/icon0.png dist/console/
-          cp build/generated/jailpanion-mark-1024.png dist/console/
-          cp build/generated/jailpanion-monochrome-1024.png dist/console/
-
-      - name: Upload console artifacts
-        uses: actions/upload-artifact@v6
-        with:
-          name: jailpanion-console-v0.1.0
-          path: dist/console/*
 
   build-ios:
     name: Build and test unsigned iOS 26+ IPA
@@ -172,18 +93,12 @@ jobs:
           path: dist/ios/*
 
   release:
-    name: Publish v0.1.0 release assets
-    needs: [build-console, build-ios]
+    name: Publish v0.1.0 IPA release asset
+    needs: [build-ios]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
-
-      - name: Download console artifacts
-        uses: actions/download-artifact@v7
-        with:
-          name: jailpanion-console-v0.1.0
-          path: dist/console
 
       - name: Download iOS artifact
         uses: actions/download-artifact@v7
@@ -206,10 +121,5 @@ jobs:
             fi
           fi
           gh release upload "$RELEASE_TAG" \
-            dist/console/jailpanion-bootstrap-v0.1.0.fpkg \
-            dist/console/jailpaniond.elf \
-            dist/console/jailpanion_status.prx \
-            dist/console/manifest.json \
-            dist/console/icon0.png \
             dist/ios/Jailpanion-unsigned-v0.1.0.ipa \
             --clobber
