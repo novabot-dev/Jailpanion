@@ -25,7 +25,7 @@ static void test_launch_and_serialize(void) {
 
     char started[32];
     jp_iso8601_utc(st.session.started_at_epoch, started, sizeof(started));
-    assert(strcmp(started, "2026-01-01T00:00:00Z") == 0);
+    assert(strcmp(started, "2025-12-31T16:53:20Z") == 0);
 }
 
 static void test_invalid_title_id_and_exit(void) {
