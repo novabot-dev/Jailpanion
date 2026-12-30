@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "items": [
+    {
+      "id": "cap-001",
+      "kind": "screenshot",
+      "title_id": "JPBN00001",
+      "filename": "capture-001.png",
+      "created_at": "2026-01-01T11:44:10Z",
+      "size_bytes": 3145728,
+      "media_url": "/v1/captures/cap-001/export"
+    },
+    {
+      "id": "cap-002",
+      "kind": "clip",
+      "title_id": "JPBN00002",
+      "filename": "capture-002.mp4",
+      "created_at": "2025-12-30T21:05:00Z",
+      "size_bytes": 52428800,
+      "media_url": "/v1/captures/cap-002/export"
+    }
+  ]
+}

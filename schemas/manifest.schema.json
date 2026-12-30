@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://jailpanion.invalid/schemas/manifest.schema.json",
+  "title": "Jailpanion Bootstrap Manifest",
+  "type": "object",
+  "required": ["name", "version", "title_id", "assets", "install_steps"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {"const": "Jailpanion Bootstrap"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "title_id": {"type": "string", "pattern": "^[A-Z0-9]{9}$"},
+    "assets": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["source", "target", "mode", "sha256"],
+        "additionalProperties": false,
+        "properties": {
+          "source": {"type": "string"},
+          "target": {"type": "string"},
+          "mode": {"enum": ["0644", "0755", "0600"]},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    },
+    "install_steps": {
+      "type": "array",
+      "minItems": 5,
+      "items": {"type": "string", "minLength": 1}
+    }
+  }
+}

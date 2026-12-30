@@ -1,0 +1,91 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://jailpanion.invalid/schemas/state.schema.json",
+  "title": "Jailpanion Live State",
+  "type": "object",
+  "required": ["schema_version", "version", "updated_at", "session", "daemon"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "session": {
+      "type": "object",
+      "required": ["active", "title_id", "pid", "started_at", "elapsed_seconds", "telemetry"],
+      "additionalProperties": false,
+      "properties": {
+        "active": {"type": "boolean"},
+        "title_id": {"type": "string", "pattern": "^[A-Z0-9]{9}$"},
+        "title": {"type": "string", "maxLength": 256},
+        "pid": {"type": "integer", "minimum": 0},
+        "started_at": {"type": "string", "format": "date-time"},
+        "elapsed_seconds": {"type": "number", "minimum": 0},
+        "telemetry": {
+          "type": "object",
+          "required": ["enabled", "fps", "frame_ms", "flip_count"],
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "fps": {"type": "number", "minimum": 0},
+            "frame_ms": {"type": "number", "minimum": 0},
+            "flip_count": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
+    "daemon": {
+      "type": "object",
+      "required": ["port", "uptime_seconds", "transport", "upnp_enabled"],
+      "additionalProperties": false,
+      "properties": {
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "uptime_seconds": {"type": "number", "minimum": 0},
+        "transport": {"enum": ["lan", "wan", "offline", "mock"]},
+        "upnp_enabled": {"type": "boolean"},
+        "udp_enabled": {"type": "boolean", "default": false}
+      }
+    },
+    "thermals": {
+      "type": "object",
+      "required": ["cpu_c", "gpu_c"],
+      "additionalProperties": false,
+      "properties": {
+        "cpu_c": {"type": "number"},
+        "gpu_c": {"type": "number"}
+      }
+    },
+    "recent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["title_id", "title", "ended_at", "duration_seconds"],
+        "additionalProperties": false,
+        "properties": {
+          "title_id": {"type": "string", "pattern": "^[A-Z0-9]{9}$"},
+          "title": {"type": "string"},
+          "ended_at": {"type": "string", "format": "date-time"},
+          "duration_seconds": {"type": "number", "minimum": 0}
+        }
+      }
+    },
+    "upnp": {
+      "type": "object",
+      "properties": {
+        "state": {"enum": ["disabled", "idle", "mapping", "mapped", "error", "timeout"]},
+        "error": {"type": "string"},
+        "http_status": {"type": "integer"},
+        "soap_fault_code": {"type": "string"},
+        "soap_fault_string": {"type": "string"},
+        "gateway_hint": {"type": "string"},
+        "external_ip": {"type": "string"},
+        "internal_ip": {"type": "string"},
+        "port": {"type": "integer", "minimum": 1, "maximum": 65535},
+        "udp_enabled": {"type": "boolean"},
+        "udp_mapped": {"type": "boolean"},
+        "lease_seconds": {"type": "integer"},
+        "cgnat_suspected": {"type": "boolean"},
+        "mapped_at_epoch": {"type": "integer"}
+      }
+    }
+  }
+}

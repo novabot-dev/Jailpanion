@@ -1,0 +1,349 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		C10000000000000000000001 /* JailpanionApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* JailpanionApp.swift */; };
+		C10000000000000000000002 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* APIClient.swift */; };
+		C10000000000000000000003 /* DirectMessages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* DirectMessages.swift */; };
+		C10000000000000000000004 /* HMACSigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* HMACSigner.swift */; };
+		C10000000000000000000005 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* KeychainStore.swift */; };
+		C10000000000000000000006 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* Models.swift */; };
+		C10000000000000000000007 /* MockDaemon.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* MockDaemon.swift */; };
+		C10000000000000000000008 /* SocialBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* SocialBridge.swift */; };
+		C10000000000000000000009 /* TransportRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* TransportRouter.swift */; };
+		C1000000000000000000000A /* ExploreView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* ExploreView.swift */; };
+		C1000000000000000000000B /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* LibraryView.swift */; };
+		C1000000000000000000000C /* ManualPortForwardingGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* ManualPortForwardingGuideView.swift */; };
+		C1000000000000000000000D /* MessagesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000D /* MessagesView.swift */; };
+		C1000000000000000000000E /* PlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000E /* PlayView.swift */; };
+		C1000000000000000000000F /* RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* RootTabView.swift */; };
+		C10000000000000000000010 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* SettingsView.swift */; };
+		C10000000000000000000011 /* SocialView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* SocialView.swift */; };
+		C10000000000000000000012 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000012 /* Theme.swift */; };
+		C10000000000000000000013 /* TrophiesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* TrophiesView.swift */; };
+		A10000000000000000000015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000014 /* Assets.xcassets */; };
+		E10000000000000000000001 /* state.json in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000001 /* state.json */; };
+		E10000000000000000000002 /* library.json in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000002 /* library.json */; };
+		E10000000000000000000003 /* trophies.json in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000003 /* trophies.json */; };
+		E10000000000000000000004 /* captures.json in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* captures.json */; };
+		E10000000000000000000005 /* dms.json in Resources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000005 /* dms.json */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000012 /* Jailpanion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Jailpanion.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000013 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000014 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B10000000000000000000001 /* JailpanionApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JailpanionApp.swift; sourceTree = "<group>"; };
+		B10000000000000000000002 /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		B10000000000000000000003 /* DirectMessages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectMessages.swift; sourceTree = "<group>"; };
+		B10000000000000000000004 /* HMACSigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HMACSigner.swift; sourceTree = "<group>"; };
+		B10000000000000000000005 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
+		B10000000000000000000006 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		B10000000000000000000007 /* MockDaemon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockDaemon.swift; sourceTree = "<group>"; };
+		B10000000000000000000008 /* SocialBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialBridge.swift; sourceTree = "<group>"; };
+		B10000000000000000000009 /* TransportRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransportRouter.swift; sourceTree = "<group>"; };
+		B1000000000000000000000A /* ExploreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExploreView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000B /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000C /* ManualPortForwardingGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualPortForwardingGuideView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000D /* MessagesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessagesView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000E /* PlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000F /* RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootTabView.swift; sourceTree = "<group>"; };
+		B10000000000000000000010 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B10000000000000000000011 /* SocialView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SocialView.swift; sourceTree = "<group>"; };
+		B10000000000000000000012 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		B10000000000000000000013 /* TrophiesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrophiesView.swift; sourceTree = "<group>"; };
+		D10000000000000000000001 /* state.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = state.json; sourceTree = "<group>"; };
+		D10000000000000000000002 /* library.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = library.json; sourceTree = "<group>"; };
+		D10000000000000000000003 /* trophies.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = trophies.json; sourceTree = "<group>"; };
+		D10000000000000000000004 /* captures.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = captures.json; sourceTree = "<group>"; };
+		D10000000000000000000005 /* dms.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = dms.json; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000003 /* Jailpanion */,
+				A10000000000000000000006 /* Fixtures */,
+				A10000000000000000000007 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000003 /* Jailpanion */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000001 /* JailpanionApp.swift */,
+				A10000000000000000000004 /* Core */,
+				A10000000000000000000005 /* Views */,
+				A10000000000000000000014 /* Assets.xcassets */,
+				A10000000000000000000013 /* Info.plist */,
+			);
+			path = Jailpanion;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000004 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				B10000000000000000000002 /* APIClient.swift */,
+				B10000000000000000000003 /* DirectMessages.swift */,
+				B10000000000000000000004 /* HMACSigner.swift */,
+				B10000000000000000000005 /* KeychainStore.swift */,
+				B10000000000000000000006 /* Models.swift */,
+				B10000000000000000000007 /* MockDaemon.swift */,
+				B10000000000000000000008 /* SocialBridge.swift */,
+				B10000000000000000000009 /* TransportRouter.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000005 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				B1000000000000000000000A /* ExploreView.swift */,
+				B1000000000000000000000B /* LibraryView.swift */,
+				B1000000000000000000000C /* ManualPortForwardingGuideView.swift */,
+				B1000000000000000000000D /* MessagesView.swift */,
+				B1000000000000000000000E /* PlayView.swift */,
+				B1000000000000000000000F /* RootTabView.swift */,
+				B10000000000000000000010 /* SettingsView.swift */,
+				B10000000000000000000011 /* SocialView.swift */,
+				B10000000000000000000012 /* Theme.swift */,
+				B10000000000000000000013 /* TrophiesView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000006 /* Fixtures */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000001 /* state.json */,
+				D10000000000000000000002 /* library.json */,
+				D10000000000000000000003 /* trophies.json */,
+				D10000000000000000000004 /* captures.json */,
+				D10000000000000000000005 /* dms.json */,
+			);
+			path = Fixtures;
+			sourceTree = "<group>";
+		};
+		A10000000000000000000007 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000012 /* Jailpanion.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A1000000000000000000000B /* Jailpanion */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1000000000000000000000D /* Build configuration list for PBXNativeTarget "Jailpanion" */;
+			buildPhases = (
+				A10000000000000000000008 /* Sources */,
+				A10000000000000000000009 /* Frameworks */,
+				A1000000000000000000000A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Jailpanion;
+			productName = Jailpanion;
+			productReference = A10000000000000000000012 /* Jailpanion.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+				TargetAttributes = {
+					A1000000000000000000000B = {
+						CreatedOnToolsVersion = 26.0;
+					};
+				};
+			};
+			buildConfigurationList = A1000000000000000000000C /* Build configuration list for PBXProject "Jailpanion" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000002;
+			productRefGroup = A10000000000000000000007 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A1000000000000000000000B /* Jailpanion */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		A1000000000000000000000A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000015 /* Assets.xcassets in Resources */,
+				E10000000000000000000001 /* state.json in Resources */,
+				E10000000000000000000002 /* library.json in Resources */,
+				E10000000000000000000003 /* trophies.json in Resources */,
+				E10000000000000000000004 /* captures.json in Resources */,
+				E10000000000000000000005 /* dms.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C10000000000000000000001 /* JailpanionApp.swift in Sources */,
+				C10000000000000000000002 /* APIClient.swift in Sources */,
+				C10000000000000000000003 /* DirectMessages.swift in Sources */,
+				C10000000000000000000004 /* HMACSigner.swift in Sources */,
+				C10000000000000000000005 /* KeychainStore.swift in Sources */,
+				C10000000000000000000006 /* Models.swift in Sources */,
+				C10000000000000000000007 /* MockDaemon.swift in Sources */,
+				C10000000000000000000008 /* SocialBridge.swift in Sources */,
+				C10000000000000000000009 /* TransportRouter.swift in Sources */,
+				C1000000000000000000000A /* ExploreView.swift in Sources */,
+				C1000000000000000000000B /* LibraryView.swift in Sources */,
+				C1000000000000000000000C /* ManualPortForwardingGuideView.swift in Sources */,
+				C1000000000000000000000D /* MessagesView.swift in Sources */,
+				C1000000000000000000000E /* PlayView.swift in Sources */,
+				C1000000000000000000000F /* RootTabView.swift in Sources */,
+				C10000000000000000000010 /* SettingsView.swift in Sources */,
+				C10000000000000000000011 /* SocialView.swift in Sources */,
+				C10000000000000000000012 /* Theme.swift in Sources */,
+				C10000000000000000000013 /* TrophiesView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A1000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		A1000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		A10000000000000000000010 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Jailpanion/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jailpanion.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000000011 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Manual;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Jailpanion/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jailpanion.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A1000000000000000000000C /* Build configuration list for PBXProject "Jailpanion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000000000000000000000E /* Debug */,
+				A1000000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000000000000000000000D /* Build configuration list for PBXNativeTarget "Jailpanion" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000010 /* Debug */,
+				A10000000000000000000011 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000001 /* Project object */;
+}

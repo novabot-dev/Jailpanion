@@ -1,0 +1,33 @@
+# Build outputs
+build/
+dist/
+DerivedData/
+*.o
+*.a
+*.so
+*.dylib
+*.elf
+*.prx
+*.fpkg
+*.ipa
+*.xcarchive
+*.png
+!assets/branding/*.png
+
+# Local secrets / pairing material (never commit)
+*.token
+*.pem
+*.key
+*.p12
+*.mobileprovision
+.env
+.env.*
+local.env
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+.pytest_cache/

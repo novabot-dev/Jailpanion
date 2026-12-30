@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://jailpanion.invalid/schemas/config.schema.json",
+  "title": "Jailpanion Daemon Configuration",
+  "type": "object",
+  "required": ["schema_version", "port", "udp_enabled", "upnp", "social", "pairing", "paths"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "port": {"type": "integer", "minimum": 1, "maximum": 65535, "default": 49026},
+    "udp_enabled": {"type": "boolean", "default": false},
+    "gateway_hint": {"type": "string", "maxLength": 255, "default": ""},
+    "lan_host": {"type": "string", "maxLength": 255},
+    "wan_host": {"type": "string", "maxLength": 255},
+    "upnp": {
+      "type": "object",
+      "required": ["enabled", "lease_seconds", "renew_before_seconds"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean", "default": false},
+        "lease_seconds": {"type": "integer", "minimum": 120, "maximum": 86400, "default": 3600},
+        "renew_before_seconds": {"type": "integer", "minimum": 60, "maximum": 43200, "default": 1800}
+      }
+    },
+    "social": {
+      "type": "object",
+      "required": ["enabled", "bridge", "endpoint", "token_keychain_item", "local_user_id", "require_dm_only"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {"type": "boolean", "default": false},
+        "bridge": {"enum": ["BotRelayBridge", "ExperimentalDaveVoiceBridge"]},
+        "endpoint": {"type": "string", "maxLength": 512, "default": ""},
+        "token_keychain_item": {"type": "string", "maxLength": 128},
+        "local_user_id": {"type": "string", "maxLength": 128},
+        "require_dm_only": {"const": true}
+      }
+    },
+    "pairing": {
+      "type": "object",
+      "required": ["token_file", "hmac_algorithm", "timestamp_skew_seconds"],
+      "additionalProperties": false,
+      "properties": {
+        "token_file": {"type": "string"},
+        "hmac_algorithm": {"const": "HMAC-SHA256"},
+        "timestamp_skew_seconds": {"type": "integer", "minimum": 30, "maximum": 3600, "default": 300}
+      }
+    },
+    "paths": {
+      "type": "object",
+      "required": ["state", "ipc_socket", "library_db", "user_app", "media_root", "save_root", "trophy_root", "backups", "queue", "plugins_ini", "plugins_dir"],
+      "additionalProperties": false,
+      "properties": {
+        "state": {"type": "string"},
+        "ipc_socket": {"type": "string"},
+        "library_db": {"type": "string"},
+        "user_app": {"type": "string"},
+        "media_root": {"type": "string"},
+        "save_root": {"type": "string"},
+        "trophy_root": {"type": "string"},
+        "backups": {"type": "string"},
+        "queue": {"type": "string"},
+        "plugins_ini": {"type": "string"},
+        "plugins_dir": {"type": "string"}
+      }
+    }
+  }
+}

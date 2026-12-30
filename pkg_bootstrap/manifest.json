@@ -1,0 +1,39 @@
+{
+  "name": "Jailpanion Bootstrap",
+  "version": "0.1.0",
+  "title_id": "JPBN00001",
+  "assets": [
+    {
+      "source": "jailpaniond.elf",
+      "target": "/data/jailpanion/jailpaniond.elf",
+      "mode": "0755",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "source": "jailpanion_status.prx",
+      "target": "/data/GoldHEN/plugins/jailpanion_status.prx",
+      "mode": "0644",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "source": "config.json",
+      "target": "/data/jailpanion/config.json",
+      "mode": "0644",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    },
+    {
+      "source": "icon0.png",
+      "target": "/app0/icon0.png",
+      "mode": "0644",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "install_steps": [
+    "Require explicit user confirmation before any write.",
+    "Back up plugins.ini atomically into /data/jailpanion/backups/.",
+    "Copy jailpanion_status.prx into /data/GoldHEN/plugins/.",
+    "Atomically update plugins.ini (temp -> fsync -> rename).",
+    "Install jailpaniond.elf with mode 0755 and config.json with mode 0644.",
+    "Hand off daemon startup."
+  ]
+}

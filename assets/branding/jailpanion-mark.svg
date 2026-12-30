@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Jailpanion mark">
+  <defs>
+    <linearGradient id="jp-surface" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141B28"/>
+      <stop offset="100%" stop-color="#0B0E14"/>
+    </linearGradient>
+    <linearGradient id="jp-cobalt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0070D1"/>
+      <stop offset="100%" stop-color="#53B1FF"/>
+    </linearGradient>
+    <linearGradient id="jp-rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#53B1FF" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#0070D1" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft squircle framing over deep slate / obsidian -->
+  <rect x="48" y="48" width="928" height="928" rx="228" fill="url(#jp-surface)" stroke="url(#jp-rim)" stroke-width="8"/>
+  <rect x="96" y="96" width="832" height="832" rx="188" fill="none" stroke="#E5E5E5" stroke-opacity="0.08" stroke-width="3"/>
+
+  <!-- Rounded headset arc -->
+  <path d="M 256 548 A 256 256 0 0 1 768 548" fill="none" stroke="url(#jp-cobalt)" stroke-width="66" stroke-linecap="round"/>
+
+  <!-- Rounded dual-node link -->
+  <path d="M 344 608 H 680" fill="none" stroke="url(#jp-cobalt)" stroke-width="52" stroke-linecap="round"/>
+  <circle cx="256" cy="608" r="96" fill="url(#jp-cobalt)"/>
+  <circle cx="768" cy="608" r="96" fill="url(#jp-cobalt)"/>
+  <circle cx="256" cy="608" r="42" fill="#0B0E14"/>
+  <circle cx="768" cy="608" r="42" fill="#0B0E14"/>
+
+  <!-- Friendly presence pulse -->
+  <circle cx="512" cy="608" r="26" fill="#53B1FF"/>
+  <path d="M 404 768 Q 512 838 620 768" fill="none" stroke="url(#jp-cobalt)" stroke-width="34" stroke-linecap="round"/>
+</svg>

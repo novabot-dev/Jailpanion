@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0",
+  "storage": {
+    "total_bytes": 1000204886016,
+    "used_bytes": 412316860416,
+    "free_bytes": 587888025600
+  },
+  "items": [
+    {
+      "title_id": "JPBN00001",
+      "name": "Orbital Kitchen",
+      "version": "1.4.2",
+      "size_bytes": 2147483648,
+      "category": "game",
+      "icon": "cover-orange",
+      "installed_at": "2025-11-02T10:00:00Z",
+      "launchable": true
+    },
+    {
+      "title_id": "JPBN00002",
+      "name": "Pixel Grove",
+      "version": "0.9.8",
+      "size_bytes": 1073741824,
+      "category": "homebrew",
+      "icon": "cover-blue",
+      "installed_at": "2025-12-14T18:30:00Z",
+      "launchable": true
+    },
+    {
+      "title_id": "JPBN00003",
+      "name": "Signal Bench",
+      "version": "2.0.0",
+      "size_bytes": 536870912,
+      "category": "utility",
+      "icon": "cover-teal",
+      "installed_at": "2025-10-21T08:10:00Z",
+      "launchable": true
+    }
+  ],
+  "queue": [
+    {
+      "id": "pkg-001",
+      "filename": "orbital-kitchen-update-1.5.0.pkg",
+      "size_bytes": 1845493760,
+      "received_bytes": 922746880,
+      "status": "transferring",
+      "created_at": "2026-01-01T11:55:00Z"
+    }
+  ]
+}

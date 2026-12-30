@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "local_user_id": "local-user",
+  "tiers": [
+    {"name": "Platinum", "unlocked": 1, "total": 3},
+    {"name": "Gold", "unlocked": 7, "total": 18},
+    {"name": "Silver", "unlocked": 24, "total": 48},
+    {"name": "Bronze", "unlocked": 91, "total": 140}
+  ],
+  "games": [
+    {
+      "title_id": "JPBN00001",
+      "title": "Orbital Kitchen",
+      "unlocked": 22,
+      "total": 32,
+      "entries": [
+        {"id": "trophy-001", "name": "First Launch", "tier": "Bronze", "unlocked": true, "unlocked_at": "2025-11-02T10:42:00Z", "description": "Start the companion demo."},
+        {"id": "trophy-002", "name": "Smooth Orbit", "tier": "Gold", "unlocked": true, "unlocked_at": "2025-11-09T19:12:00Z", "description": "Complete a full session without frame drops."},
+        {"id": "trophy-003", "name": "Master of the Pan", "tier": "Platinum", "unlocked": false, "unlocked_at": null, "description": "Finish every local milestone."}
+      ]
+    },
+    {
+      "title_id": "JPBN00002",
+      "title": "Pixel Grove",
+      "unlocked": 12,
+      "total": 24,
+      "entries": [
+        {"id": "trophy-004", "name": "Seedling", "tier": "Bronze", "unlocked": true, "unlocked_at": "2025-12-14T19:01:00Z", "description": "Plant the first tile."},
+        {"id": "trophy-005", "name": "Canopy", "tier": "Silver", "unlocked": false, "unlocked_at": null, "description": "Grow ten tiles in one session."}
+      ]
+    }
+  ]
+}

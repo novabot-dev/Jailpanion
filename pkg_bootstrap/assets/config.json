@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "port": 49026,
+  "udp_enabled": false,
+  "gateway_hint": "",
+  "lan_host": "",
+  "wan_host": "",
+  "upnp": {
+    "enabled": false,
+    "lease_seconds": 3600,
+    "renew_before_seconds": 1800
+  },
+  "social": {
+    "enabled": false,
+    "bridge": "BotRelayBridge",
+    "endpoint": "",
+    "token_keychain_item": "jailpanion.social.token",
+    "local_user_id": "local-user",
+    "require_dm_only": true
+  },
+  "pairing": {
+    "token_file": "/data/jailpanion/pairing.token",
+    "hmac_algorithm": "HMAC-SHA256",
+    "timestamp_skew_seconds": 300
+  },
+  "paths": {
+    "state": "/data/jailpanion/state.json",
+    "ipc_socket": "/data/jailpanion/ipc.sock",
+    "library_db": "/data/jailpanion/app.db",
+    "user_app": "/user/app",
+    "media_root": "/user/data",
+    "save_root": "/user/data/save",
+    "trophy_root": "/user/profile",
+    "backups": "/data/jailpanion/backups",
+    "queue": "/data/jailpanion/queue",
+    "plugins_ini": "/data/GoldHEN/plugins.ini",
+    "plugins_dir": "/data/GoldHEN/plugins"
+  }
+}
