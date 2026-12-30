@@ -1,8 +1,8 @@
 # Jailpanion
 
-**Version:** `v0.1.0` · **License:** MIT · **Offline-first console companion stack**
+**Version:** `v0.1.0` · **License:** MIT · **LAN-first companion stack for a jailbroken 9.00 GoldHEN console**
 
-Jailpanion is a clean, unpersonalized, open-source companion stack for a jailbroken console: an in-app status plugin, a bootstrap package installer, a dependency-light daemon, and an iOS 26+ SwiftUI client. It provides live session telemetry, library/capture/save/trophy inspection, signed local or remote control, optional UPnP port mapping, and an optional DM-only social bridge.
+Jailpanion is a clean, unpersonalized, open-source companion stack for a jailbroken 9.00 GoldHEN console (status PRX + bootstrap installer + signed local daemon + iOS client). It connects to your own console over LAN (or an optional signed WAN endpoint) for live session telemetry, library/capture/save/trophy inspection, control actions, optional UPnP port mapping, and an optional DM-only social bridge. It also includes an offline mock-fixture mode in the iOS app for UI/testing without a console.
 
 No personal names, handles, local paths, private IP addresses, certificates, or tokens are included in this repository. The project contains no references to commercial console brands or official companion applications.
 
