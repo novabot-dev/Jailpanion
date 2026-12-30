@@ -1,14 +1,12 @@
+> ⚠️ **Compatibility warning (PS4 / GoldHEN):** Jailpanion is built to be as broad as possible and does **not** hardcode a firmware version, but **only PS4 firmware 13.52 has been tested (on one matte fat PS4)**. Other PS4 firmware versions, console revisions, and GoldHEN builds are **untested and not guaranteed**. Support for 13.52 is prioritized because it is the highest, most stable jailbreakable version right now (newer 14.xx jailbreaks can be very unstable). If you use a different version, build the console components against an SDK/toolchain matching your setup and validate on-device before relying on remote/WAN features.
+
 # Jailpanion
 
-**Version:** `v0.1.0` · **License:** MIT · **LAN-first companion stack for a jailbroken GoldHEN console**
+**Version:** `v0.1.0` · **License:** MIT · **LAN-first companion stack for a jailbroken GoldHEN PS4**
 
-Jailpanion is a clean, unpersonalized, open-source companion stack for a jailbroken console running GoldHEN (status PRX + bootstrap installer + signed local daemon + iOS client). It connects to your own console over LAN (or an optional signed WAN endpoint) for live session telemetry, library/capture/save/trophy inspection, control actions, optional UPnP port mapping, and an optional DM-only social bridge. It also includes an offline mock-fixture mode in the iOS app for UI/testing without a console.
+Jailpanion is a clean, open-source companion stack for a jailbroken PS4 running GoldHEN (status PRX + bootstrap installer + signed local daemon + iOS client). It connects to your own console over LAN (or an optional signed WAN endpoint) for live session telemetry, library/capture/save/trophy inspection, control actions, optional UPnP port mapping, and an optional DM-only social bridge. It also includes an offline mock-fixture mode in the iOS app for UI/testing without a console.
 
-No personal names, handles, local paths, private IP addresses, certificates, or tokens are included in this repository. The project contains no references to commercial console brands or official companion applications.
-
-## Compatibility note
-
-Jailpanion is designed to be as broad as possible for jailbroken GoldHEN console environments and does **not** hardcode a firmware version. **Only firmware 13.52 has been tested (on one original-model console). Other firmware versions, console revisions, and GoldHEN builds are untested and not guaranteed.** Firmware 13.52 support is intentionally prioritized because newer jailbreaks may be less stable. If you run a different version, build the console components against an SDK/toolchain matching your environment and validate on-device before relying on remote/WAN features.
+No personal names, handles, local paths, private IP addresses, certificates, or tokens are included in this repository.
 
 ---
 
