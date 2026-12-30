@@ -31,7 +31,7 @@ enum SocialBridgePolicy {
     """
 }
 
-protocol SocialBridge {
+protocol SocialBridge: Sendable {
     var mode: BridgeMode { get }
     var isEnabled: Bool { get }
     var endpoint: String { get }
@@ -56,7 +56,7 @@ enum SocialBridgeError: LocalizedError {
 }
 
 /// Shared HTTP transport: no request is constructed when the bridge is OFF.
-final class BridgeHTTPTransport {
+final class BridgeHTTPTransport: Sendable {
     let mode: BridgeMode
     let endpoint: String
     let token: String
@@ -99,7 +99,7 @@ final class BridgeHTTPTransport {
     }
 }
 
-final class BotRelayBridge: SocialBridge {
+final class BotRelayBridge: SocialBridge, Sendable {
     let mode: BridgeMode = .botRelay
     let isEnabled: Bool
     let endpoint: String
@@ -133,21 +133,21 @@ final class BotRelayBridge: SocialBridge {
     }
 }
 
-protocol JPDaveVoiceTransformHook {
+protocol JPDaveVoiceTransformHook: Sendable {
     func transform(_ pcmFrame: Data) -> Data
 }
 
-protocol JPCallKitRoutingHook {
+protocol JPCallKitRoutingHook: Sendable {
     func routeCall(threadID: String, state: String)
 }
 
-protocol JPAudioSessionRoutingHook {
+protocol JPAudioSessionRoutingHook: Sendable {
     func configureVoiceSession()
 }
 
 /// Isolated C++/Swift adapter targeting DAVE/MLS-compatible voice framing,
 /// transform hooks, and gateway DM & call-state sync.
-final class ExperimentalDaveVoiceBridge: SocialBridge {
+final class ExperimentalDaveVoiceBridge: SocialBridge, Sendable {
     struct FrameHeader: Equatable {
         var version: UInt8 = 1
         var flags: UInt8 = 0
@@ -159,15 +159,18 @@ final class ExperimentalDaveVoiceBridge: SocialBridge {
     let isEnabled: Bool
     let endpoint: String
     private let transport: BridgeHTTPTransport
-    var transformHook: (any JPDaveVoiceTransformHook)?
-    var callKitHook: (any JPCallKitRoutingHook)?
-    var audioSessionHook: (any JPAudioSessionRoutingHook)?
+    let transformHook: (any JPDaveVoiceTransformHook)?
+    let callKitHook: (any JPCallKitRoutingHook)?
+    let audioSessionHook: (any JPAudioSessionRoutingHook)?
 
     init(endpoint: String, token: String, enabled: Bool) {
         self.isEnabled = enabled
         self.endpoint = endpoint
         self.transport = BridgeHTTPTransport(mode: mode, endpoint: endpoint,
                                              token: token, isEnabled: enabled)
+        self.transformHook = nil
+        self.callKitHook = nil
+        self.audioSessionHook = nil
     }
 
     func health() -> SocialHealth {
