@@ -5,7 +5,7 @@ extension Notification.Name {
     static let jailpanionUPnPMappingFailed = Notification.Name("jailpanion.upnp.mappingFailed")
 }
 
-enum BridgeMode: String, CaseIterable, Identifiable {
+enum BridgeMode: String, Codable, CaseIterable, Identifiable {
     case botRelay = "BotRelayBridge"
     case experimentalDaveVoice = "ExperimentalDaveVoiceBridge"
     var id: String { rawValue }
