@@ -1,5 +1,5 @@
 CXX ?= g++
-CXXFLAGS ?= -O2 -std=c++17 -Wall -Wextra -pthread
+CXXFLAGS ?= -O2 -std=c++17 -Wall -Wextra -pthread -Iinclude
 JP_USE_SQLITE ?= 1
 
 ifeq ($(JP_USE_SQLITE),1)
