@@ -5,14 +5,33 @@ import XCTest
 
 final class CoreTests: XCTestCase {
     private var fixtureURL: URL {
-        if let bundled = Bundle.module.resourceURL?.appendingPathComponent("Fixtures"),
-           FileManager.default.fileExists(atPath: bundled.path) {
-            return bundled
+        let fm = FileManager.default
+        if let resourceURL = Bundle.module.resourceURL {
+            let bundled = resourceURL.appendingPathComponent("Fixtures")
+            if fm.fileExists(atPath: bundled.appendingPathComponent("state.json").path) {
+                return bundled
+            }
+            if fm.fileExists(atPath: resourceURL.appendingPathComponent("state.json").path) {
+                return resourceURL
+            }
         }
-        return URL(fileURLWithPath: #filePath)
+        let source = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()   // JailpanionTests
             .deletingLastPathComponent()   // ios_app
             .appendingPathComponent("Fixtures")
+        if fm.fileExists(atPath: source.appendingPathComponent("state.json").path) {
+            return source
+        }
+        // Fallback: walk up from the test bundle to find Fixtures.
+        var cursor = Bundle.module.bundleURL
+        for _ in 0..<8 {
+            let candidate = cursor.appendingPathComponent("Fixtures")
+            if fm.fileExists(atPath: candidate.appendingPathComponent("state.json").path) {
+                return candidate
+            }
+            cursor.deleteLastPathComponent()
+        }
+        return source
     }
 
     func testCanonicalHMACSigning() {
