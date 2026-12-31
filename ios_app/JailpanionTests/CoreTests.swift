@@ -48,9 +48,9 @@ final class CoreTests: XCTestCase {
                                                  upnpEnabled: true), .wan)
         XCTAssertEqual(TransportRouter.activeMode(lanReachable: false, wanReachable: true,
                                                  upnpEnabled: false), .offline)
-        XCTAssertEqual(TransportRouter.badgeText(.lan), "LAN :49026")
-        XCTAssertEqual(TransportRouter.badgeText(.wan), "WAN UPnP :49026")
-        XCTAssertEqual(TransportRouter.badgeText(.offline), "Offline")
+        XCTAssertEqual(TransportRouter.badgeText(mode: .lan), "LAN :49026")
+        XCTAssertEqual(TransportRouter.badgeText(mode: .wan), "WAN UPnP :49026")
+        XCTAssertEqual(TransportRouter.badgeText(mode: .offline), "Offline")
         XCTAssertEqual(TransportRouter.targets(lanHost: "console.local", wanHost: "remote.invalid",
                                                upnpEnabled: false).count, 1)
         XCTAssertEqual(TransportRouter.targets(lanHost: "console.local", wanHost: "remote.invalid",
