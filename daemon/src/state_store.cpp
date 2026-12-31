@@ -88,7 +88,7 @@ void StateStore::ipc_loop() {
                 prx_state_ = j;
                 if (j.has("session")) {
                     Json ev = Json::make_object();
-                    ev["seq"] = ++event_seq_;
+                    ev["seq"] = static_cast<long long>(++event_seq_);
                     ev["at"] = iso8601_utc(static_cast<int64_t>(std::time(nullptr)));
                     ev["type"] = "state";
                     ev["session"] = j.at("session");
@@ -116,7 +116,7 @@ void StateStore::ipc_loop() {
 void StateStore::record_event(const std::string &type, const Json &payload) {
     std::lock_guard<std::mutex> lock(mutex_);
     Json ev = Json::make_object();
-    ev["seq"] = ++event_seq_;
+    ev["seq"] = static_cast<long long>(++event_seq_);
     ev["at"] = iso8601_utc(static_cast<int64_t>(std::time(nullptr)));
     ev["type"] = type;
     ev["payload"] = payload;

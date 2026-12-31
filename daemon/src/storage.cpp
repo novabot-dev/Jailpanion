@@ -266,7 +266,7 @@ Json Storage::trophies() const {
             for (const auto &e : entries.array()) {
                 if (e.get("unlocked").boolean(false)) unlocked_count++;
                 for (auto &t : tiers.array()) {
-                    if (t["name"].string() == e["tier"].string()) {
+                    if (t.get("name").string() == e.get("tier").string()) {
                         t["total"] = t["total"].as_int() + 1;
                         if (e.get("unlocked").boolean(false)) {
                             t["unlocked"] = t["unlocked"].as_int() + 1;
@@ -383,7 +383,7 @@ Json Storage::save_backup(const std::string &save_id) const {
     append_u32(archive, static_cast<uint32_t>(files.size()));
     for (const auto &kv : files) {
         std::ifstream f(kv.second, std::ios::binary);
-        std::string content(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+        std::string content{std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>()};
         append_u32(archive, static_cast<uint32_t>(kv.first.size()));
         archive += kv.first;
         append_u32(archive, static_cast<uint32_t>(content.size()));

@@ -122,8 +122,10 @@ int Daemon::run() {
 
     state_store_.start(config_.state_path, config_.ipc_socket);
     if (config_.upnp_enabled) {
-        Json result = handle_upnp_toggle(Json::make_object());
-        (void)result;
+        upnp_.configure(config_.port, true, config_.udp_enabled,
+                        config_.upnp_lease_seconds, config_.upnp_renew_before_seconds,
+                        config_.gateway_hint);
+        (void)upnp_.enable();
     }
 
     HttpHandlers handlers;
