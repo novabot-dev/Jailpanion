@@ -85,7 +85,7 @@ int main(void) {
 
     write_file(ini_path, "existing.prx\n", 0644);
 
-    char p[2048];
+    char p[4096];
     snprintf(p, sizeof(p), "%s/jailpaniond.elf", assets);
     write_file(p, "ELF", 0644);
     snprintf(p, sizeof(p), "%s/jailpanion_status.prx", assets);
