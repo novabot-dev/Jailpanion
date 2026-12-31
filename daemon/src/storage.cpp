@@ -316,7 +316,8 @@ Json Storage::captures() const {
 
 bool Storage::capture_export(const std::string &id, std::string &out_bytes, std::string &out_mime) const {
     Json all = captures();
-    for (const auto &item : all.get("items").array()) {
+    Json items = all.get("items");
+    for (const auto &item : items.array()) {
         if (item.get("id").string() != id) continue;
         std::string filename = item.get("filename").string();
         for (const auto &dir : {config_.media_root + "/screenshots",

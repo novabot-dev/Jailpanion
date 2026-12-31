@@ -135,7 +135,8 @@ Json normalize_dm_payload(const Json &raw, const std::string &local_user_id) {
             Json t = src;
             if (!t.is_object()) continue;
             Json participants = Json::make_array();
-            for (const auto &p : t.get("participants", Json::make_array()).array()) {
+            Json source_participants = t.get("participants", Json::make_array());
+            for (const auto &p : source_participants.array()) {
                 Json copy = p;
                 /* Strict avatar privacy: never expose or fetch the local user's avatar. */
                 if (copy.get("is_local_user").boolean(false) ||
