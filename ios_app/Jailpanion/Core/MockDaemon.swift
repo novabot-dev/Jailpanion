@@ -22,20 +22,28 @@ final class MockDaemon {
     }
 
     func loadFixture<T: Decodable>(_ filename: String, as type: T.Type = T.self) -> T? {
-        let url: URL?
-        if let dir = fixtureDirectory {
-            url = dir.appendingPathComponent(filename)
-        } else {
-            url = Bundle.main.url(forResource: "state", withExtension: "json")
+        let name = (filename as NSString).deletingPathExtension
+        let ext = (filename as NSString).pathExtension
+        var candidates: [URL?] = [fixtureDirectory?.appendingPathComponent(filename)]
+        #if SWIFT_PACKAGE
+        candidates.append(Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"))
+        candidates.append(Bundle.module.url(forResource: name, withExtension: ext))
+        #endif
+        candidates.append(Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"))
+        candidates.append(Bundle.main.url(forResource: name, withExtension: ext))
+        for case let url? in candidates {
+            if let data = try? Data(contentsOf: url),
+               let value = try? JSONDecoder().decode(type, from: data) {
+                return value
+            }
         }
-        guard let resolved = url,
-              let data = try? Data(contentsOf: resolved),
-              let value = try? JSONDecoder().decode(type, from: data) else { return nil }
-        return value
+        return nil
     }
 
     var state: ConsoleState {
-        var value = loadFixture("state.json", as: ConsoleState.self) ?? ConsoleState()
+        var value = loadFixture("state.json", as: ConsoleState.self)
+            ?? (try? JSONDecoder().decode(ConsoleState.self, from: Data(Self.fallbackStateJSON.utf8)))
+            ?? ConsoleState()
         value.daemon.transport = scenario == .offline ? "offline" : "mock"
         value.upnp = upnpStatus
         return value
@@ -58,7 +66,10 @@ final class MockDaemon {
     }
 
     var rawDMs: DMResponse {
-        loadFixture("dms.json", as: DMResponse.self) ?? DMResponse(localUserID: "local-user")
+        if let loaded = loadFixture("dms.json", as: DMResponse.self) { return loaded }
+        // Built-in fallback keeps tests/previews working when bundle resources are unavailable.
+        let data = Data(Self.fallbackDMsJSON.utf8)
+        return (try? JSONDecoder().decode(DMResponse.self, from: data)) ?? DMResponse(localUserID: "local-user")
     }
 
     var dms: DMResponse {
@@ -105,4 +116,12 @@ final class MockDaemon {
                      health: SocialHealth(bridge: "BotRelayBridge", enabled: false,
                                           endpointConfigured: false))
     }
+
+    private static let fallbackStateJSON = """
+    {"schema_version":"1.0","version":"0.1.0","updated_at":"2026-01-01T12:00:00Z","session":{"active":true,"title_id":"JPBN00001","title":"Orbital Kitchen","pid":4210,"started_at":"2026-01-01T11:42:18Z","elapsed_seconds":1062,"telemetry":{"enabled":true,"fps":59.94,"frame_ms":16.68,"flip_count":63642}},"daemon":{"port":49026,"uptime_seconds":28440,"transport":"lan","upnp_enabled":false},"thermals":{"cpu_c":47.2,"gpu_c":51.8},"recent":[{"title_id":"JPBN00002","title":"Pixel Grove","ended_at":"2026-01-01T11:30:00Z","duration_seconds":2715}]}
+    """
+
+    private static let fallbackDMsJSON = """
+    {"scope":"direct_messages_only","local_user_id":"local-user","threads":[{"id":"thread-newest","kind":"direct","last_message_at":"2026-01-01T12:00:00Z","unread":1,"participants":[{"id":"local-user","display_name":"You","avatar_url":"https://cdn.invalid/local-user.png","is_local_user":true},{"id":"peer-a","display_name":"Ari","avatar_url":"https://cdn.invalid/peer-a.png","is_local_user":false}],"messages":[{"id":"m-new","sender_id":"peer-a","body":"Newest","sent_at":"2026-01-01T12:00:00Z","kind":"text"}]},{"id":"thread-a-tie","kind":"direct","last_message_at":"2026-01-01T11:00:00Z","unread":0,"participants":[{"id":"local-user","display_name":"You","avatar_url":"https://cdn.invalid/local-user.png","is_local_user":true},{"id":"peer-b","display_name":"Bea","avatar_url":"https://cdn.invalid/peer-b.png","is_local_user":false}],"messages":[{"id":"m-a","sender_id":"peer-b","body":"A tie","sent_at":"2026-01-01T11:00:00Z","kind":"text"}]},{"id":"thread-z-tie","kind":"group","last_message_at":"2026-01-01T11:00:00Z","unread":0,"participants":[{"id":"local-user","display_name":"You","avatar_url":"https://cdn.invalid/local-user.png","is_local_user":true},{"id":"peer-c","display_name":"Cy","avatar_url":"https://cdn.invalid/peer-c.png","is_local_user":false},{"id":"peer-d","display_name":"Dev","avatar_url":"https://cdn.invalid/peer-d.png","is_local_user":false}],"messages":[{"id":"m-z","sender_id":"peer-c","body":"Z tie","sent_at":"2026-01-01T11:00:00Z","kind":"text"}]},{"id":"thread-older","kind":"direct","last_message_at":"2026-01-01T09:00:00Z","unread":0,"participants":[{"id":"local-user","display_name":"You","avatar_url":"https://cdn.invalid/local-user.png","is_local_user":true},{"id":"peer-e","display_name":"Eve","avatar_url":"https://cdn.invalid/peer-e.png","is_local_user":false}],"messages":[{"id":"m-old","sender_id":"peer-e","body":"Older","sent_at":"2026-01-01T09:00:00Z","kind":"text"}]}]}
+    """
 }
