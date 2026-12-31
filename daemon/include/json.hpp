@@ -287,6 +287,7 @@ private:
                 if (std::isfinite(num_) && num_ == std::floor(num_) &&
                     num_ >= -9007199254740992.0 && num_ <= 9007199254740992.0) {
                     std::snprintf(buf, sizeof(buf), "%lld", static_cast<long long>(num_));
+                    out += buf;
                 } else {
                     std::snprintf(buf, sizeof(buf), "%.6f", num_);
                     std::string n(buf);
