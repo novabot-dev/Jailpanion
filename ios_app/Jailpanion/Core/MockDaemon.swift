@@ -139,16 +139,16 @@ final class MockDaemon {
             DMParticipant(id: id, displayName: name, avatarURL: "https://cdn.invalid/\(id).png", isLocalUser: false)
         }
         func msg(_ id: String, _ sender: String, _ body: String, _ at: String) -> DMMessage {
-            DMMessage(id: id, senderId: sender, body: body, sentAt: at, kind: "text")
+            DMMessage(id: id, authorID: sender, createdAt: at, body: body)
         }
         return DMResponse(scope: "direct_messages_only", localUserID: "local-user", threads: [
-            DMThread(id: "thread-newest", kind: "direct", lastMessageAt: "2026-01-01T12:00:00Z", unread: 1,
+            DMThread(id: "thread-newest", lastMessageAt: "2026-01-01T12:00:00Z", isGroup: false,
                      participants: [local, peer("peer-a", "Ari")], messages: [msg("m-new", "peer-a", "Newest", "2026-01-01T12:00:00Z")]),
-            DMThread(id: "thread-a-tie", kind: "direct", lastMessageAt: "2026-01-01T11:00:00Z", unread: 0,
+            DMThread(id: "thread-a-tie", lastMessageAt: "2026-01-01T11:00:00Z", isGroup: false,
                      participants: [local, peer("peer-b", "Bea")], messages: [msg("m-a", "peer-b", "A tie", "2026-01-01T11:00:00Z")]),
-            DMThread(id: "thread-z-tie", kind: "group", lastMessageAt: "2026-01-01T11:00:00Z", unread: 0,
+            DMThread(id: "thread-z-tie", lastMessageAt: "2026-01-01T11:00:00Z", isGroup: true,
                      participants: [local, peer("peer-c", "Cy"), peer("peer-d", "Dev")], messages: [msg("m-z", "peer-c", "Z tie", "2026-01-01T11:00:00Z")]),
-            DMThread(id: "thread-older", kind: "direct", lastMessageAt: "2026-01-01T09:00:00Z", unread: 0,
+            DMThread(id: "thread-older", lastMessageAt: "2026-01-01T09:00:00Z", isGroup: false,
                      participants: [local, peer("peer-e", "Eve")], messages: [msg("m-old", "peer-e", "Older", "2026-01-01T09:00:00Z")]),
         ])
     }()
