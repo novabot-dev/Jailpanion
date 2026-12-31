@@ -5,7 +5,11 @@ import XCTest
 
 final class CoreTests: XCTestCase {
     private var fixtureURL: URL {
-        URL(fileURLWithPath: #filePath)
+        if let bundled = Bundle.module.resourceURL?.appendingPathComponent("Fixtures"),
+           FileManager.default.fileExists(atPath: bundled.path) {
+            return bundled
+        }
+        return URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()   // JailpanionTests
             .deletingLastPathComponent()   // ios_app
             .appendingPathComponent("Fixtures")

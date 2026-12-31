@@ -15,7 +15,10 @@ let package = Package(
         .testTarget(
             name: "JailpanionCoreTests",
             dependencies: ["JailpanionCore"],
-            path: "JailpanionTests"
+            path: "JailpanionTests",
+            resources: [
+                .copy("../Fixtures")
+            ]
         )
     ]
 )
