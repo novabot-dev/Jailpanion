@@ -24,13 +24,11 @@ final class MockDaemon {
     func loadFixture<T: Decodable>(_ filename: String, as type: T.Type = T.self) -> T? {
         let name = (filename as NSString).deletingPathExtension
         let ext = (filename as NSString).pathExtension
-        var candidates: [URL?] = [fixtureDirectory?.appendingPathComponent(filename)]
-        #if SWIFT_PACKAGE
-        candidates.append(Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"))
-        candidates.append(Bundle.module.url(forResource: name, withExtension: ext))
-        #endif
-        candidates.append(Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"))
-        candidates.append(Bundle.main.url(forResource: name, withExtension: ext))
+        let candidates: [URL?] = [
+            fixtureDirectory?.appendingPathComponent(filename),
+            Bundle.main.url(forResource: name, withExtension: ext, subdirectory: "Fixtures"),
+            Bundle.main.url(forResource: name, withExtension: ext)
+        ]
         for case let url? in candidates {
             if let data = try? Data(contentsOf: url),
                let value = try? JSONDecoder().decode(type, from: data) {
