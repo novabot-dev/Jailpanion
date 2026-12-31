@@ -330,7 +330,7 @@ struct TrophiesResponse: Codable, Equatable {
 
 // MARK: - DMs only (no servers, guilds, channels, forums, announcements)
 
-struct DMParticipant: Codable, Equatable, Identifiable {
+struct DMParticipant: Codable, Equatable, Identifiable, Hashable {
     var id: String
     var displayName: String
     var avatarURL: String? = nil
@@ -344,7 +344,7 @@ struct DMParticipant: Codable, Equatable, Identifiable {
     }
 }
 
-struct DMMessage: Codable, Equatable, Identifiable {
+struct DMMessage: Codable, Equatable, Identifiable, Hashable {
     var id: String
     var authorID: String
     var createdAt: String

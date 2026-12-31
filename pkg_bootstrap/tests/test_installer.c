@@ -55,7 +55,7 @@ int main(void) {
     char root[] = "jp_bootstrap_test_XXXXXX";
     assert(mkdtemp(root) != NULL);
 
-    char assets[2048], data[2048], plugins_dir[2048], ini_path[2048], backups[2048];
+    char assets[2048], data[2048], plugins_dir[2048], ini_path[2048], backups[4096];
     snprintf(assets, sizeof(assets), "%s/app0/assets", root);
     snprintf(data, sizeof(data), "%s/data/jailpanion", root);
     snprintf(plugins_dir, sizeof(plugins_dir), "%s/data/GoldHEN/plugins", root);
