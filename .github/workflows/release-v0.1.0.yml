@@ -30,6 +30,13 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Cache Python packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('tests/*', '**/requirements*.txt') }}
+          restore-keys: pip-${{ runner.os }}-
+
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -50,6 +57,17 @@ jobs:
         run: |
           xcode-select -p
           xcodebuild -version
+
+      - name: Cache SwiftPM, Xcode DerivedData, and Homebrew
+        uses: actions/cache@v4
+        with:
+          path: |
+            ios_app/.build
+            ios_app/build/DerivedData
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Caches/Homebrew/downloads
+          key: ios-${{ runner.os }}-${{ hashFiles('ios_app/Package.swift', 'ios_app/**/*.swift', 'ios_app/Jailpanion.xcodeproj/project.pbxproj') }}
+          restore-keys: ios-${{ runner.os }}-
 
       - name: Swift core unit tests (signing, DM sorting, avatar privacy, UPnP fallback)
         run: swift test --package-path ios_app
