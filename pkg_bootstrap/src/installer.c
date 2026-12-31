@@ -174,8 +174,8 @@ int jp_bootstrap_install(const jp_install_paths_t *paths,
         return JP_INSTALL_ERR_CHECKSUM;
     }
 
-    char backups_dir[4096], queue_dir[4096], prx_dst[4096], daemon_dst[4096];
-    char config_dst[4096], manifest_dst[4096];
+    char backups_dir[1024], queue_dir[1024], prx_dst[1024], daemon_dst[1024];
+    char config_dst[1024], manifest_dst[1024];
     snprintf(backups_dir, sizeof(backups_dir), "%s/backups", paths->data_root);
     snprintf(queue_dir, sizeof(queue_dir), "%s/queue", paths->data_root);
     snprintf(prx_dst, sizeof(prx_dst), "%s/%s", paths->plugins_dir, JP_PLUGIN_FILENAME);

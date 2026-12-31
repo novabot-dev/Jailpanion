@@ -179,13 +179,13 @@ struct ManualPortForwardingGuideView: View {
         VStack(alignment: .leading, spacing: 14) {
             SectionTitle(title: "Router setup")
             GuideStep(number: 1, title: "Reserve a static IP / DHCP lease",
-                      body: "In your router's DHCP settings, reserve the console's current LAN IP address (shown above) so it never changes after a reboot.")
+                      detail: "In your router's DHCP settings, reserve the console's current LAN IP address (shown above) so it never changes after a reboot.")
             GuideStep(number: 2, title: "Add a port forwarding rule",
-                      body: "Open the router admin page (gateway hint above if available), find Port Forwarding / Virtual Server, and map external \(details.externalPort) to internal \(details.internalPort) → \(details.lanDisplay) using \(details.protocolLabel).")
+                      detail: "Open the router admin page (gateway hint above if available), find Port Forwarding / Virtual Server, and map external \(details.externalPort) to internal \(details.internalPort) → \(details.lanDisplay) using \(details.protocolLabel).")
             GuideStep(number: 3, title: "Enable the WAN endpoint in Jailpanion",
-                      body: "In Settings → Transport / Remote Access, enable the WAN/remote endpoint and enter the console's remote address. Keep the pairing token configured; mandatory HMAC-SHA256 request signing stays active on WAN and LAN alike.")
+                      detail: "In Settings → Transport / Remote Access, enable the WAN/remote endpoint and enter the console's remote address. Keep the pairing token configured; mandatory HMAC-SHA256 request signing stays active on WAN and LAN alike.")
             GuideStep(number: 4, title: "Test from outside your Wi-Fi",
-                      body: "Disable Wi-Fi and test over cellular or another network. Avoid testing from inside the same LAN, because hairpin / NAT loopback is often unsupported by routers even when the rule is correct.")
+                      detail: "Disable Wi-Fi and test over cellular or another network. Avoid testing from inside the same LAN, because hairpin / NAT loopback is often unsupported by routers even when the rule is correct.")
         }
         .padding(18)
         .jpCard()
@@ -274,7 +274,7 @@ private struct TroubleshootingCard: View {
 private struct GuideStep: View {
     let number: Int
     let title: String
-    let body: String
+    let detail: String
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -290,7 +290,7 @@ private struct GuideStep: View {
                 Text(title)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(JPTheme.textPrimary)
-                Text(body)
+                Text(detail)
                     .font(.system(size: 13))
                     .foregroundStyle(JPTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

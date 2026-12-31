@@ -22,7 +22,7 @@ typedef int (*jp_confirm_fn)(void *ctx);
 typedef int (*jp_spawn_fn)(const char *daemon_path, void *ctx);
 
 typedef struct {
-    char backup_path[1024];
+    char backup_path[8192];
     int plugins_updated;
     int prx_installed;
     int daemon_installed;

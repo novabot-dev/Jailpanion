@@ -55,13 +55,13 @@ int main(void) {
     char root[] = "jp_bootstrap_test_XXXXXX";
     assert(mkdtemp(root) != NULL);
 
-    char assets[512], data[512], plugins_dir[512], ini_path[512], backups[512];
+    char assets[2048], data[2048], plugins_dir[2048], ini_path[2048], backups[2048];
     snprintf(assets, sizeof(assets), "%s/app0/assets", root);
     snprintf(data, sizeof(data), "%s/data/jailpanion", root);
     snprintf(plugins_dir, sizeof(plugins_dir), "%s/data/GoldHEN/plugins", root);
     snprintf(ini_path, sizeof(ini_path), "%s/data/GoldHEN/plugins.ini", root);
     snprintf(backups, sizeof(backups), "%s/backups", data);
-    char app0[512], goldhen[512], data_parent[512];
+    char app0[2048], goldhen[2048], data_parent[2048];
     snprintf(app0, sizeof(app0), "%s/app0", root);
     snprintf(data_parent, sizeof(data_parent), "%s/data", root);
     snprintf(goldhen, sizeof(goldhen), "%s/data/GoldHEN", root);
@@ -85,7 +85,7 @@ int main(void) {
 
     write_file(ini_path, "existing.prx\n", 0644);
 
-    char p[512];
+    char p[2048];
     snprintf(p, sizeof(p), "%s/jailpaniond.elf", assets);
     write_file(p, "ELF", 0644);
     snprintf(p, sizeof(p), "%s/jailpanion_status.prx", assets);

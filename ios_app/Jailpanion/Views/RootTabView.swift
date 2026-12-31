@@ -58,8 +58,8 @@ struct RootTabView: View {
                                 .foregroundStyle(JPTheme.textPrimary)
                         }
                         .accessibilityLabel("Open Manual Port Forwarding Guide")
+                        .glassPillStyle()
                     }
-                    .glassPillStyle()
                     Button {
                         showSettings = true
                     } label: {
@@ -68,8 +68,8 @@ struct RootTabView: View {
                             .foregroundStyle(JPTheme.textPrimary)
                             .frame(width: 26, height: 26)
                     }
-                    .glassPillStyle()
                     .accessibilityLabel("Open Settings")
+                    .glassPillStyle()
                 }
                 .padding(.trailing, 16)
                 .padding(.bottom, 78)

@@ -63,7 +63,6 @@ struct MessagesView: View {
                             .foregroundStyle(JPTheme.highlight)
                     }
                     .accessibilityLabel("Settings")
-                    .navigationTransition(.zoom)
                 }
                 ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {

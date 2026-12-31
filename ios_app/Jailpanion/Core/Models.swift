@@ -358,7 +358,7 @@ struct DMMessage: Codable, Equatable, Identifiable {
     }
 }
 
-struct DMThread: Codable, Equatable, Identifiable {
+struct DMThread: Codable, Equatable, Identifiable, Hashable {
     var id: String
     var lastMessageAt: String
     var isGroup: Bool
