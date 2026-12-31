@@ -210,6 +210,9 @@ void test_config_defaults_and_atomic_write() {
     c.port = 49100;
     assert(c.save(path));
     Config loaded = Config::load(path);
+    if (loaded.port != 49100) {
+        std::cerr << "config round-trip failed; saved=" << read_file_or_empty(path) << "\n";
+    }
     assert(loaded.port == 49100);
     assert(!loaded.upnp_enabled);
     ::unlink(path);
