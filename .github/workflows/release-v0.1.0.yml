@@ -31,7 +31,7 @@ jobs:
           python-version: '3.12'
 
       - name: Cache Python packages
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/pip
           key: pip-${{ runner.os }}-${{ hashFiles('tests/*', '**/requirements*.txt') }}
@@ -59,7 +59,7 @@ jobs:
           xcodebuild -version
 
       - name: Cache SwiftPM, Xcode DerivedData, and Homebrew
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ios_app/.build
