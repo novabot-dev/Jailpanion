@@ -89,8 +89,8 @@ int main(void) {
     };
     jp_install_result_t result;
     memset(&result, 0, sizeof(result));
-    jp_log("paths: assets=%s data=%s ini=%s plugins=%s", paths.app0_assets_dir,
-           paths.data_root, paths.plugins_ini_path, paths.plugins_dir);
+    jp_log("paths: assets=%s data=%s ini=%s plugins=%s", paths.app0_assets,
+           paths.data_root, paths.plugins_ini, paths.plugins_dir);
     int rc = jp_bootstrap_install(&paths, jp_console_confirm, &ctx,
                                   jp_console_spawn, NULL, &result);
     jp_log("install result: rc=%d prx=%d ini=%d daemon=%d backup=%s", rc,
