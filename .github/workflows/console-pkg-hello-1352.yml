@@ -1,21 +1,21 @@
-﻿name: Console PKG v0.1.3b2 (hello 13.52 test)
+﻿name: Console PKG v0.1.4 (hello 13.52 test)
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - 'v0.1.3b2'
+      - 'v0.1.4'
 
 permissions:
   contents: write
 
 concurrency:
-  group: console-pkg-v0.1.3b2-hello
+  group: console-pkg-v0.1.4-hello
   cancel-in-progress: false
 
 env:
-  RELEASE_VERSION: '0.1.3b2'
-  RELEASE_TAG: 'v0.1.3b2'
+  RELEASE_VERSION: '0.1.4'
+  RELEASE_TAG: 'v0.1.4'
   OO_TOOLCHAIN_VERSION: 'v0.5.4'
   OO_TOOLCHAIN_URL: 'https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz'
 
@@ -363,7 +363,7 @@ jobs:
           if-no-files-found: error
 
   publish-console-release:
-    name: Publish v0.1.3b2 hello test release asset
+    name: Publish v0.1.4 hello test release asset
     needs: build-console
     runs-on: ubuntu-latest
     steps:
@@ -376,7 +376,7 @@ jobs:
           name: jailpanion-hello-13.52-${{ env.RELEASE_VERSION }}
           path: dist
 
-      - name: Create or update v0.1.3b2 release
+      - name: Create or update v0.1.4 release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}

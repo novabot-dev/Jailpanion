@@ -1,0 +1,151 @@
+﻿name: iOS IPA v0.1.4
+
+on:
+  push:
+    tags:
+      - 'v0.1.4'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-ipa-v0.1.4
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: '0.1.4'
+  RELEASE_TAG: 'v0.1.4'
+
+jobs:
+  validate:
+    name: Validate schemas, branding, DM/privacy, and Swift core
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Cache Python packages
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('tests/*', '**/requirements*.txt') }}
+          restore-keys: pip-${{ runner.os }}-
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install jsonschema
+
+      - name: Python validation suite
+        run: python -m unittest discover -s tests -v
+
+  build-ios:
+    name: Build and test unsigned iOS 26+ IPA
+    needs: validate
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Select Xcode (26+)
+        run: |
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Cache SwiftPM, Xcode DerivedData, and Homebrew
+        uses: actions/cache@v5
+        with:
+          path: |
+            ios_app/.build
+            ios_app/build/DerivedData
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/Caches/Homebrew/downloads
+          key: ios-${{ runner.os }}-${{ hashFiles('ios_app/Package.swift', 'ios_app/**/*.swift', 'ios_app/Jailpanion.xcodeproj/project.pbxproj') }}
+          restore-keys: ios-${{ runner.os }}-
+
+      - name: Swift core unit tests (signing, DM sorting, avatar privacy, UPnP fallback)
+        run: swift test --package-path ios_app
+
+      - name: Install SVG converter
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+        run: |
+          set -euo pipefail
+          if ! command -v rsvg-convert >/dev/null 2>&1; then
+            brew install librsvg
+          fi
+          command -v rsvg-convert
+
+      - name: Generate iOS app icons from vector SVG
+        run: |
+          python3 scripts/convert_branding.py \
+            --out build/generated \
+            --appiconset ios_app/Jailpanion/Assets.xcassets/AppIcon.appiconset
+
+      - name: Build unsigned IPA
+        run: |
+          cd ios_app
+          xcodebuild \
+            -project Jailpanion.xcodeproj \
+            -scheme Jailpanion \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Jailpanion.app build/Payload/
+          cd build
+          zip -qry Jailpanion-unsigned-v0.1.4.ipa Payload
+
+      - name: Stage iOS release artifact
+        run: |
+          mkdir -p dist/ios
+          cp ios_app/build/Jailpanion-unsigned-v0.1.4.ipa dist/ios/
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: jailpanion-ios-v0.1.4
+          path: dist/ios/*
+
+  release:
+    name: Publish v0.1.4 IPA release asset
+    needs: [build-ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download iOS artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: jailpanion-ios-v0.1.4
+          path: dist/ios
+
+      - name: Create or update v0.1.4 release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists; updating assets."
+          else
+            if git rev-parse "$RELEASE_TAG" >/dev/null 2>&1; then
+              gh release create "$RELEASE_TAG" --title "Jailpanion $RELEASE_TAG" --generate-notes --verify-tag
+            else
+              gh release create "$RELEASE_TAG" --title "Jailpanion $RELEASE_TAG" --generate-notes --target "$GITHUB_SHA"
+            fi
+          fi
+          gh release upload "$RELEASE_TAG" \
+            dist/ios/Jailpanion-unsigned-v0.1.4.ipa \
+            --clobber

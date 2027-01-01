@@ -1,0 +1,399 @@
+﻿name: Console PKG v0.1.4 (hello 13.52 test)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v0.1.4'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: console-pkg-v0.1.4-hello
+  cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: '0.1.4'
+  RELEASE_TAG: 'v0.1.4'
+  OO_TOOLCHAIN_VERSION: 'v0.5.4'
+  OO_TOOLCHAIN_URL: 'https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz'
+
+jobs:
+  validate-console:
+    name: Validate schemas, branding, DM/privacy, and console tests
+    runs-on: ubuntu-latest
+    env:
+      CC: "ccache gcc"
+      CXX: "ccache g++"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install jsonschema
+
+      - name: Install C/C++ toolchain, ccache, and SVG converter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ccache libsqlite3-dev librsvg2-bin
+          ccache -M 200M
+
+      - name: Cache ccache and Python packages
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/ccache
+            ~/.cache/pip
+          key: console-${{ runner.os }}-validate-${{ hashFiles('daemon/**', 'prx_plugin/**', 'pkg_bootstrap/**', 'tests/*', 'scripts/*.py') }}
+          restore-keys: console-${{ runner.os }}-validate-
+
+      - name: Python validation suite
+        run: python -m unittest discover -s tests -v
+
+      - name: PRX state unit tests
+        run: make -C prx_plugin test
+
+      - name: Bootstrap installer unit tests
+        run: make -C pkg_bootstrap test
+
+      - name: Daemon unit tests (HMAC, UPnP SOAP, DM sorting/privacy, queue)
+        run: make -C daemon test
+
+  build-console:
+    name: Build PRX, daemon ELF, and bootstrap fake-signed PKG
+    needs: validate-console
+    runs-on: ubuntu-latest
+    env:
+      CC: "ccache gcc"
+      CXX: "ccache g++"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Set up .NET (for PkgTool.Core)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Install toolchain, ccache, and deterministic SVG converter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ccache libsqlite3-dev librsvg2-bin lld
+          ccache -M 200M
+
+      - name: Cache ccache and Python packages
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cache/ccache
+            ~/.cache/pip
+          key: console-${{ runner.os }}-build-${{ hashFiles('daemon/**', 'prx_plugin/**', 'pkg_bootstrap/**', 'scripts/*.py') }}
+          restore-keys: console-${{ runner.os }}-build-
+
+      - name: Cache OpenOrbis PS4 toolchain
+        id: cache-oosdk
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/oosdk
+          key: oosdk-${{ env.OO_TOOLCHAIN_VERSION }}-linux
+
+      - name: Download OpenOrbis PS4 toolchain
+        if: steps.cache-oosdk.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/oosdk"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/toolchain.tar.gz" "$OO_TOOLCHAIN_URL"
+          tar -xzf "$RUNNER_TEMP/toolchain.tar.gz" -C "$RUNNER_TEMP/oosdk" --strip-components=1
+          rm -f "$RUNNER_TEMP/toolchain.tar.gz"
+
+      - name: Resolve OpenOrbis tools
+        id: oosdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          OO="$RUNNER_TEMP/oosdk"
+          # Toolchain may extract as oosdk/PS4Toolchain/... or directly.
+          if [ -d "$OO/PS4Toolchain" ]; then OO="$OO/PS4Toolchain"; fi
+          echo "OO_PS4_TOOLCHAIN=$OO" >> "$GITHUB_ENV"
+          # Find clang/lld/create-fself/PkgTool.Core in extracted toolchain.
+          echo "OO root: $OO"
+          ls -la "$OO" || true
+          ls -la "$OO/bin" 2>/dev/null || true
+          ls -la "$OO/bin/linux" 2>/dev/null || true
+          find "$OO/bin" -maxdepth 3 -type f 2>/dev/null | sort | head -80 || true
+          CLANG="$(find "$OO" -type f \( -name 'clang' -o -name 'clang-18' -o -name 'clang-17' -o -name 'clang++' -o -name 'clang++-18' -o -name 'ps4-clang' -o -name 'ps4-clang++' \) | grep -v windows | head -n1 || true)"
+          if [ -z "$CLANG" ]; then CLANG="$(find "$OO/bin" -type f 2>/dev/null | grep -E '/clang(\+\+)?(-[0-9]+)?$' | grep -v windows | head -n1 || true)"; fi
+          if [ -z "$CLANG" ]; then CLANG="$(find "$OO/bin" -type f -executable 2>/dev/null | grep clang | grep -v windows | head -n1 || true)"; fi
+          CREATE_FSELF="$(find "$OO" -type f -name 'create-fself' | grep linux | head -n1 || true)"
+          if [ -z "$CREATE_FSELF" ]; then CREATE_FSELF="$(find "$OO" -type f -name 'create-fself' | head -n1 || true)"; fi
+          PKGTOOL="$(find "$OO" -type f \( -name 'PkgTool.Core' -o -name 'PkgTool.Core.dll' \) | grep -v windows | head -n1 || true)"
+          if [ -z "$PKGTOOL" ]; then PKGTOOL="$(find "$OO" -type f \( -name 'PkgTool.Core' -o -name 'PkgTool.Core.dll' \) | head -n1 || true)"; fi
+          if [ -z "$CLANG" ]; then CLANG="$(command -v clang clang-18 clang-17 2>/dev/null | head -n1 || true)"; fi
+          echo "clang=$CLANG" >> "$GITHUB_OUTPUT"
+          echo "create_fself=$CREATE_FSELF" >> "$GITHUB_OUTPUT"
+          echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+          echo "Using clang: $CLANG"
+          echo "Using create-fself: $CREATE_FSELF"
+          echo "Using PkgTool.Core: $PKGTOOL"
+          test -n "$CLANG"
+          test -n "$CREATE_FSELF"
+          chmod +x "$CLANG" "$CREATE_FSELF" "$(dirname "$CREATE_FSELF")"/* 2>/dev/null || true
+          if [ -n "$PKGTOOL" ]; then chmod +x "$PKGTOOL" 2>/dev/null || true; fi
+
+      - name: Ensure PkgTool.Core is runnable (build from source fallback)
+        id: pkgtool
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKGTOOL="${{ steps.oosdk.outputs.pkgtool }}"
+          if [ -n "$PKGTOOL" ] && [ -f "$PKGTOOL" ]; then
+            if [[ "$PKGTOOL" == *.dll ]]; then
+              if dotnet "$PKGTOOL" sfo_new /tmp/test.sfo >/dev/null 2>&1; then
+                echo "Bundled PkgTool.Core (dll) works."
+                echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            else
+              chmod +x "$PKGTOOL" 2>/dev/null || true
+              if "$PKGTOOL" sfo_new /tmp/test.sfo >/dev/null 2>&1; then
+                echo "Bundled PkgTool.Core works."
+                echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+          fi
+          echo "Bundled PkgTool.Core not found/runnable; building LibOrbisPkg from source..."
+          rm -rf "$RUNNER_TEMP/LibOrbisPkg"
+          git clone --depth 1 https://github.com/OpenOrbis/LibOrbisPkg.git "$RUNNER_TEMP/LibOrbisPkg"
+          # Try publish as-is; if framework mismatch, retarget to net8.0.
+          if ! dotnet publish "$RUNNER_TEMP/LibOrbisPkg/PkgTool.Core/PkgTool.Core.csproj" -c Release -r linux-x64 -o "$RUNNER_TEMP/pkgtool" -p:PublishSingleFile=true -p:SelfContained=true; then
+            sed -i 's/<TargetFramework>.*<\/TargetFramework>/<TargetFramework>net8.0<\/TargetFramework>/' "$RUNNER_TEMP/LibOrbisPkg/PkgTool.Core/PkgTool.Core.csproj" "$RUNNER_TEMP/LibOrbisPkg/LibOrbisPkg.Core/LibOrbisPkg.Core.csproj"
+            dotnet publish "$RUNNER_TEMP/LibOrbisPkg/PkgTool.Core/PkgTool.Core.csproj" -c Release -r linux-x64 -o "$RUNNER_TEMP/pkgtool" -p:PublishSingleFile=true -p:SelfContained=true
+          fi
+          PKGTOOL="$RUNNER_TEMP/pkgtool/PkgTool.Core"
+          chmod +x "$PKGTOOL"
+          "$PKGTOOL" sfo_new /tmp/test2.sfo >/dev/null
+          echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+
+      - name: Build status PRX and host harness
+        run: make -C prx_plugin clean all
+
+      - name: Build jailpaniond.elf
+        run: make -C daemon clean all
+
+      - name: Build bootstrap installer (host test binary)
+        run: make -C pkg_bootstrap clean all
+
+      - name: Build PS4 hello eboot.bin (OpenOrbis)
+        shell: bash
+        run: |
+          set -euo pipefail
+          OO="$OO_PS4_TOOLCHAIN"
+          CLANG="${{ steps.oosdk.outputs.clang }}"
+          CREATE_FSELF="${{ steps.oosdk.outputs.create_fself }}"
+          mkdir -p build/pkg_staging/sce_sys build/pkg_staging/x64/Debug
+          # Compile PS4 hello ELF (FreeBSD x86_64, OpenOrbis headers/libs) - match OpenOrbis Makefile exactly.
+          INCLUDE_DIR="$OO/include"
+          if [ ! -d "$INCLUDE_DIR" ]; then INCLUDE_DIR="$(find "$OO" -type d -name include | head -n1)"; fi
+          CFLAGS_COMMON=(--target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -fno-stack-protector -isysroot "$OO" -isystem "$INCLUDE_DIR" -I pkg_bootstrap/include -DJP_CONSOLE_TARGET=1 -O2 -Wall -Wextra)
+          "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/hello_main.c -o build/pkg_staging/x64/Debug/main.o
+          # Link as PS4 ELF. Use lld from toolchain if present.
+          LLD="$(find "$OO" -type f -name 'ld.lld' | head -n1 || true)"
+          if [ -z "$LLD" ]; then LLD="$(command -v ld.lld lld 2>/dev/null | head -n1 || true)"; fi
+          LINKER="${LLD:-ld.lld}"
+          LINK_X="$(find "$OO" -name 'link.x' | head -n1 || true)"
+          CRT1="$(find "$OO" -name 'crt1.o' | head -n1 || true)"
+          LIBDIR="$(find "$OO" -type d -name lib | head -n1 || true)"
+          if [ -z "$LINK_X" ] || [ -z "$LIBDIR" ]; then
+            echo "Missing link.x or lib dir in OO toolchain"; find "$OO" -maxdepth 3 -type f | sort | head -120; exit 1
+          fi
+          echo "link.x=$LINK_X crt1=$CRT1 libdir=$LIBDIR linker=$LINKER"
+          LINK_ARGS=(-m elf_x86_64 -pie --script "$LINK_X" --eh-frame-hdr "-L$LIBDIR")
+          LINK_ARGS+=(build/pkg_staging/x64/Debug/main.o)
+          LINK_ARGS+=(-lc -lkernel)
+          if [ -n "$CRT1" ] && [ -f "$CRT1" ]; then LINK_ARGS+=("$CRT1"); fi
+          "$LINKER" "${LINK_ARGS[@]}" -o build/pkg_staging/installer.elf
+          file build/pkg_staging/installer.elf || true
+          readelf -h build/pkg_staging/installer.elf | head -20 || true
+          # Fake-sign as eboot.bin (OpenOrbis create-fself). Match OpenOrbis sample flags exactly.
+          "$CREATE_FSELF" -in build/pkg_staging/installer.elf -out build/pkg_staging/eboot.bin --eboot "eboot.bin" --paid 0x3800000000000011
+          test -s build/pkg_staging/eboot.bin
+          ls -la build/pkg_staging/installer.elf build/pkg_staging/eboot.bin
+
+      - name: Convert vector SVG branding to deterministic PNGs
+        run: |
+          python scripts/convert_branding.py \
+            --branding assets/branding \
+            --out build/generated \
+            --appiconset build/generated/AppIcon.appiconset
+
+      - name: Stage sce_sys/param.sfo, icon0.png, and runtime modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
+          mkdir -p build/pkg_staging/sce_sys build/pkg_staging/sce_module build/pkg_staging/sce_sys/about
+          cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
+          # Generate param.sfo using PkgTool.Core (match OpenOrbis Makefile exactly)
+          "$PKGTOOL" sfo_new build/pkg_staging/sce_sys/param.sfo
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value "01.00"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo ATTRIBUTE --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo CATEGORY --type Utf8 --maxsize 4 --value "gd"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "IV0000-JPHL00001_00-JAILPANIONHELLO0"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo DOWNLOAD_DATA_SIZE --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo SYSTEM_VER --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value "Jailpanion Hello 13.52 Test"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "JPHL00001"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
+          # Copy runtime modules from toolchain if present
+          OO="$OO_PS4_TOOLCHAIN"
+          LIBC_PRX="$(find "$OO" -type f -name 'libc.prx' | head -n1 || true)"
+          FIOS_PRX="$(find "$OO" -type f -name 'libSceFios2.prx' | head -n1 || true)"
+          RIGHT_SPRX="$(find "$OO" -type f -name 'right.sprx' | head -n1 || true)"
+          if [ -z "$LIBC_PRX" ]; then
+            curl -fL --retry 3 -o build/pkg_staging/sce_module/libc.prx \
+              "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/piglet/sce_module/libc.prx"
+          else
+            cp "$LIBC_PRX" build/pkg_staging/sce_module/libc.prx
+          fi
+          if [ -z "$FIOS_PRX" ]; then
+            curl -fL --retry 3 -o build/pkg_staging/sce_module/libSceFios2.prx \
+              "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/piglet/sce_module/libSceFios2.prx"
+          else
+            cp "$FIOS_PRX" build/pkg_staging/sce_module/libSceFios2.prx
+          fi
+          if [ -n "$RIGHT_SPRX" ]; then cp "$RIGHT_SPRX" build/pkg_staging/sce_sys/about/right.sprx; fi
+          echo "== sce_module =="
+          ls -la build/pkg_staging/sce_module || true
+          echo "== sce_sys/about =="
+          ls -la build/pkg_staging/sce_sys/about || true
+
+      - name: Assemble hello test assets
+        run: |
+          set -euo pipefail
+          mkdir -p build/pkg_assets
+          cp build/generated/icon0.png build/pkg_assets/icon0.png
+
+      - name: Build fake-signed PS4 PKG (create-gp4 + PkgTool.Core - match OpenOrbis Makefile)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
+          CREATE_GP4="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'create-gp4' | grep -v windows | head -n1 || true)"
+          if [ -z "$CREATE_GP4" ]; then
+            echo "create-gp4 not found in toolchain"
+            exit 1
+          fi
+          chmod +x "$CREATE_GP4" 2>/dev/null || true
+          
+          # Verify all required files exist in staging before building
+          echo "=== Verifying staging files ==="
+          ls -la build/pkg_staging/
+          ls -la build/pkg_staging/sce_sys/
+          ls -la build/pkg_staging/sce_module/
+          ls -la build/pkg_staging/sce_sys/about/ 2>/dev/null || true
+          
+          # Verify critical files exist
+          for f in build/pkg_staging/eboot.bin build/pkg_staging/sce_sys/param.sfo build/pkg_staging/sce_sys/icon0.png; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Missing required file: $f"
+              exit 1
+            fi
+            echo "OK: $f ($(wc -c < "$f") bytes)"
+          done
+          
+          # Run create-gp4 from staging directory with relative paths (like OpenOrbis Makefile)
+          cd build/pkg_staging
+          FILES="eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
+          for f in sce_module/*; do [ -f "$f" ] && FILES="$FILES $f"; done
+          for f in sce_sys/about/*; do [ -f "$f" ] && FILES="$FILES $f"; done
+          echo "Creating GP4 with files (relative): $FILES"
+          
+          # Verify each file exists from this directory
+          for f in $FILES; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR from staging dir: Missing file: $f"
+              pwd
+              ls -la sce_sys/ 2>/dev/null || true
+              exit 1
+            fi
+          done
+          
+          CREATE_GP4="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'create-gp4' | grep -v windows | head -n1 || true)"
+          if [ -z "$CREATE_GP4" ]; then
+            echo "create-gp4 not found in toolchain"
+            exit 1
+          fi
+          chmod +x "$CREATE_GP4" 2>/dev/null || true
+          
+          "$CREATE_GP4" -out Jailpanion.gp4 --content-id="IV0000-JPHL00001_00-JAILPANIONHELLO0" --files $FILES
+          test -s Jailpanion.gp4
+          echo "GP4 created successfully"
+          
+          # Build PKG with PkgTool.Core
+          PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
+          "$PKGTOOL" pkg_build Jailpanion.gp4 ../dist
+          test -s ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg
+          cp ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg ../dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
+          cd ../..
+          # Verify PKG magic
+          python -c "import sys; f=open('dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg','rb'); magic=f.read(4); assert magic == b'\x7fCNT', 'Bad PKG magic: %r' % magic; print('PKG magic OK')"
+
+      - name: Upload hello test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jailpanion-hello-13.52-${{ env.RELEASE_VERSION }}
+          path: dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
+          if-no-files-found: error
+
+  publish-console-release:
+    name: Publish v0.1.4 hello test release asset
+    needs: build-console
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download hello test artifact
+        uses: actions/download-artifact@v5
+        with:
+          name: jailpanion-hello-13.52-${{ env.RELEASE_VERSION }}
+          path: dist
+
+      - name: Create or update v0.1.4 release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: Jailpanion v${{ env.RELEASE_VERSION }} (13.52 hello test)
+          draft: false
+          prerelease: true
+          generate_release_notes: false
+          body: |
+            **13.52-ONLY TEST BUILD (HELLO WORLD).**
+
+            This is a minimal OpenOrbis hello-world eboot packaged as a real fake-signed PS4 PKG to test whether PKG/eboot boot works on PS4 FW 13.52.
+            It does not install the daemon/plugin. It only writes `/data/jailpanion/hello.log` (and USB/user-data fallbacks) then exits.
+            If it still shows CE-30008-1 and no log appears, the issue is packaging/signing/module/layout, not Jailpanion installer logic.
+
+            This is a minimal OpenOrbis hello-world eboot packaged as a real fake-signed PS4 PKG to test whether PKG/eboot boot works on PS4 FW 13.52.
+            It does not install the daemon/plugin. It only writes `/data/jailpanion/hello.log` (and USB/user-data fallbacks) then exits.
+            If it still shows CE-30008-1 and no log appears, the issue is packaging/signing/module/layout, not Jailpanion installer logic.
+          files: |
+            dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
+          fail_on_unmatched_files: true
