@@ -301,17 +301,53 @@ jobs:
             exit 1
           fi
           chmod +x "$CREATE_GP4" 2>/dev/null || true
-          # Ensure sce_sys icon exists for package.
-          cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
+          
+          # Verify all required files exist in staging before building
+          echo "=== Verifying staging files ==="
+          ls -la build/pkg_staging/
+          ls -la build/pkg_staging/sce_sys/
+          ls -la build/pkg_staging/sce_module/
+          ls -la build/pkg_staging/sce_sys/about/ 2>/dev/null || true
+          
+          # Verify critical files exist
+          for f in build/pkg_staging/eboot.bin build/pkg_staging/sce_sys/param.sfo build/pkg_staging/sce_sys/icon0.png; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Missing required file: $f"
+              exit 1
+            fi
+            echo "OK: $f ($(wc -c < "$f") bytes)"
+          done
+          
           # Run create-gp4 from staging directory with relative paths (like OpenOrbis Makefile)
           cd build/pkg_staging
           FILES="eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
           for f in sce_module/*; do [ -f "$f" ] && FILES="$FILES $f"; done
           for f in sce_sys/about/*; do [ -f "$f" ] && FILES="$FILES $f"; done
           echo "Creating GP4 with files (relative): $FILES"
+          
+          # Verify each file exists from this directory
+          for f in $FILES; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR from staging dir: Missing file: $f"
+              pwd
+              ls -la sce_sys/ 2>/dev/null || true
+              exit 1
+            fi
+          done
+          
+          CREATE_GP4="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'create-gp4' | grep -v windows | head -n1 || true)"
+          if [ -z "$CREATE_GP4" ]; then
+            echo "create-gp4 not found in toolchain"
+            exit 1
+          fi
+          chmod +x "$CREATE_GP4" 2>/dev/null || true
+          
           "$CREATE_GP4" -out Jailpanion.gp4 --content-id="IV0000-JPHL00001_00-JAILPANIONHELLO0" --files $FILES
           test -s Jailpanion.gp4
+          echo "GP4 created successfully"
+          
           # Build PKG with PkgTool.Core
+          PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
           "$PKGTOOL" pkg_build Jailpanion.gp4 ../dist
           test -s ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg
           cp ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg ../dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
