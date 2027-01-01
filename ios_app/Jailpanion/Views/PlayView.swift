@@ -50,7 +50,7 @@ struct PlayView: View {
                     Text(session.title.isEmpty ? "No active session" : session.title)
                         .font(.system(size: 26, weight: .bold))
                         .foregroundStyle(JPTheme.textPrimary)
-                    Text(session.titleId.isEmpty ? "0.1.2" : "Title \(session.titleId) · PID \(session.pid)")
+                    Text(session.titleId.isEmpty ? "0.1.3" : "Title \(session.titleId) · PID \(session.pid)")
                         .font(.system(size: 13).monospacedDigit())
                         .foregroundStyle(JPTheme.textMuted)
                 }

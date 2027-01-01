@@ -17,14 +17,14 @@
 
 #define JP_PLUGIN_EXPORT __attribute__((visibility("default")))
 #define JP_MODULE_NAME   "jailpanion_status.prx"
-#define JP_MODULE_VERSION "0.1.2"
+#define JP_MODULE_VERSION "0.1.3"
 
 #else
 
 #include <stdint.h>
 #define JP_PLUGIN_EXPORT
 #define JP_MODULE_NAME   "jailpanion_status.prx"
-#define JP_MODULE_VERSION "0.1.2"
+#define JP_MODULE_VERSION "0.1.3"
 
 #endif
 

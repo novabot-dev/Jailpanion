@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #define JP_STATE_SCHEMA_VERSION "1.0"
-#define JP_VERSION "0.1.2"
+#define JP_VERSION "0.1.3"
 #define JP_DEFAULT_IPC_SOCKET "/data/jailpanion/ipc.sock"
 #define JP_DEFAULT_STATE_PATH "/data/jailpanion/state.json"
 

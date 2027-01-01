@@ -115,7 +115,7 @@ struct UPnPStatus: Codable, Equatable {
 
 struct ConsoleState: Codable, Equatable {
     var schemaVersion: String = "1.0"
-    var version: String = "0.1.2"
+    var version: String = "0.1.3"
     var updatedAt: String = ""
     var session: SessionState = SessionState()
     var daemon: DaemonInfo = DaemonInfo()

@@ -104,7 +104,7 @@ final class MockDaemon {
     }
 
     var health: HealthResponse {
-        HealthResponse(status: "ok", version: "0.1.2", port: TransportRouter.defaultPort,
+        HealthResponse(status: "ok", version: "0.1.3", port: TransportRouter.defaultPort,
                        uptimeSeconds: 28440, authenticated: true, upnp: upnpStatus)
     }
 
@@ -116,13 +116,13 @@ final class MockDaemon {
     }
 
     private static let fallbackStateJSON = """
-    {"schema_version":"1.0","version":"0.1.2","updated_at":"2026-01-01T12:00:00Z","session":{"active":true,"title_id":"JPBN00001","title":"Orbital Kitchen","pid":4210,"started_at":"2026-01-01T11:42:18Z","elapsed_seconds":1062,"telemetry":{"enabled":true,"fps":59.94,"frame_ms":16.68,"flip_count":63642}},"daemon":{"port":49026,"uptime_seconds":28440,"transport":"lan","upnp_enabled":false},"thermals":{"cpu_c":47.2,"gpu_c":51.8},"recent":[{"title_id":"JPBN00002","title":"Pixel Grove","ended_at":"2026-01-01T11:30:00Z","duration_seconds":2715}]}
+    {"schema_version":"1.0","version":"0.1.3","updated_at":"2026-01-01T12:00:00Z","session":{"active":true,"title_id":"JPBN00001","title":"Orbital Kitchen","pid":4210,"started_at":"2026-01-01T11:42:18Z","elapsed_seconds":1062,"telemetry":{"enabled":true,"fps":59.94,"frame_ms":16.68,"flip_count":63642}},"daemon":{"port":49026,"uptime_seconds":28440,"transport":"lan","upnp_enabled":false},"thermals":{"cpu_c":47.2,"gpu_c":51.8},"recent":[{"title_id":"JPBN00002","title":"Pixel Grove","ended_at":"2026-01-01T11:30:00Z","duration_seconds":2715}]}
     """
 
     private static let builtInState: ConsoleState = {
         var s = ConsoleState()
         s.schemaVersion = "1.0"
-        s.version = "0.1.2"
+        s.version = "0.1.3"
         s.updatedAt = "2026-01-01T12:00:00Z"
         s.session = SessionState(active: true, titleId: "JPBN00001", title: "Orbital Kitchen",
                                  pid: 4210, startedAt: "2026-01-01T11:42:18Z", elapsedSeconds: 1062,

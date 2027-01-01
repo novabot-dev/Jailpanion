@@ -71,7 +71,7 @@ struct SettingsView: View {
                 Text("Jailpanion Settings")
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(JPTheme.textPrimary)
-                Text("Version 0.1.2 · LAN-first companion for a jailbroken GoldHEN PS4")
+                Text("Version 0.1.3 · LAN-first companion for a jailbroken GoldHEN PS4")
                     .font(.system(size: 13))
                     .foregroundStyle(JPTheme.textSecondary)
             }

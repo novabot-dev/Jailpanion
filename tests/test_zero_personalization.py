@@ -90,8 +90,8 @@ class ZeroPersonalizationTests(unittest.TestCase):
         self.assertEqual(offenders, [], "personal handles found: " + ", ".join(offenders))
 
     def test_version_is_0_1_0(self):
-        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "0.1.2")
-        self.assertIn("v0.1.2", (ROOT / ".github/workflows/release-v0.1.2.yml").read_text(encoding="utf-8"))
+        self.assertEqual((ROOT / "VERSION").read_text(encoding="utf-8").strip(), "0.1.3")
+        self.assertIn("v0.1.3", (ROOT / ".github/workflows/release-v0.1.3.yml").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

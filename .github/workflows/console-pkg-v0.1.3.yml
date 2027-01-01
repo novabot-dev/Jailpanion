@@ -1,21 +1,21 @@
-﻿name: Console PKG v0.1.2
+﻿name: Console PKG v0.1.3
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - 'v0.1.2'
+      - 'v0.1.3'
 
 permissions:
   contents: write
 
 concurrency:
-  group: console-pkg-v0.1.2
+  group: console-pkg-v0.1.3
   cancel-in-progress: false
 
 env:
-  RELEASE_VERSION: '0.1.2'
-  RELEASE_TAG: 'v0.1.2'
+  RELEASE_VERSION: '0.1.3'
+  RELEASE_TAG: 'v0.1.3'
   OO_TOOLCHAIN_VERSION: 'v0.5.4'
   OO_TOOLCHAIN_URL: 'https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz'
 
@@ -258,6 +258,39 @@ jobs:
           cp pkg_bootstrap/assets/config.json build/pkg_assets/config.json
           cp build/generated/icon0.png build/pkg_assets/icon0.png
 
+      - name: Stage OpenOrbis runtime modules (required for eboot startup)
+        shell: bash
+        run: |
+          set -euo pipefail
+          OO="$OO_PS4_TOOLCHAIN"
+          mkdir -p build/pkg_staging/sce_module build/pkg_staging/sce_sys/about
+          # Include libc/libSceFios2 modules if present in toolchain (required by many OpenOrbis apps).
+          LIBC_PRX="$(find "$OO" -type f -name 'libc.prx' | head -n1 || true)"
+          FIOS_PRX="$(find "$OO" -type f -name 'libSceFios2.prx' | head -n1 || true)"
+          RIGHT_SPRX="$(find "$OO" -type f -name 'right.sprx' | head -n1 || true)"
+          echo "libc.prx=$LIBC_PRX"
+          echo "libSceFios2.prx=$FIOS_PRX"
+          echo "right.sprx=$RIGHT_SPRX"
+          if [ -z "$LIBC_PRX" ]; then
+            curl -fL --retry 3 -o build/pkg_staging/sce_module/libc.prx \
+              "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/piglet/sce_module/libc.prx"
+            LIBC_PRX=build/pkg_staging/sce_module/libc.prx
+          else
+            cp "$LIBC_PRX" build/pkg_staging/sce_module/libc.prx
+          fi
+          if [ -z "$FIOS_PRX" ]; then
+            curl -fL --retry 3 -o build/pkg_staging/sce_module/libSceFios2.prx \
+              "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/piglet/sce_module/libSceFios2.prx"
+            FIOS_PRX=build/pkg_staging/sce_module/libSceFios2.prx
+          else
+            cp "$FIOS_PRX" build/pkg_staging/sce_module/libSceFios2.prx
+          fi
+          if [ -n "$RIGHT_SPRX" ]; then cp "$RIGHT_SPRX" build/pkg_staging/sce_sys/about/right.sprx; fi
+          echo "== sce_module =="
+          ls -la build/pkg_staging/sce_module || true
+          echo "== sce_sys/about =="
+          ls -la build/pkg_staging/sce_sys/about || true
+
       - name: Build fake-signed PS4 PKG (LibOrbisPkg/PkgTool.Core)
         shell: bash
         run: |
@@ -291,7 +324,7 @@ jobs:
           if-no-files-found: error
 
   publish-console-release:
-    name: Publish v0.1.2 console/PKG release assets
+    name: Publish v0.1.3 console/PKG release assets
     needs: build-console
     runs-on: ubuntu-latest
     steps:
@@ -310,7 +343,7 @@ jobs:
         run: |
           gh release delete-asset "${{ env.RELEASE_TAG }}" "jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.fpkg" -y || true
 
-      - name: Create or update v0.1.2 release
+      - name: Create or update v0.1.3 release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
@@ -318,7 +351,7 @@ jobs:
           draft: false
           prerelease: false
           generate_release_notes: false
-          body_path: RELEASE_NOTES_v0.1.2.md
+          body_path: RELEASE_NOTES_v0.1.3.md
           files: |
             dist/Jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.pkg
           fail_on_unmatched_files: true

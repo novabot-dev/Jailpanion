@@ -2,7 +2,7 @@
 
 # Jailpanion
 
-**Version:** `v0.1.2` · **License:** MIT · **LAN-first companion stack for a jailbroken GoldHEN PS4**
+**Version:** `v0.1.3` · **License:** MIT · **LAN-first companion stack for a jailbroken GoldHEN PS4**
 
 Jailpanion is a clean, open-source companion stack for a jailbroken PS4 running GoldHEN (status PRX + bootstrap installer + signed local daemon + iOS client). It connects to your own console over LAN (or an optional signed WAN endpoint) for live session telemetry, library/capture/save/trophy inspection, control actions, optional UPnP port mapping, and an optional DM-only social bridge. It also includes an offline mock-fixture mode in the iOS app for UI/testing without a console.
 
@@ -22,8 +22,8 @@ No personal names, handles, local paths, private IP addresses, certificates, or 
 | `schemas/` | JSON Schema files for live state, configuration, bootstrap manifest, and DM-only payloads. |
 | `scripts/` | `convert_branding.py` (deterministic SVG -> PNG via `rsvg-convert`/`resvg`) and `build_pkg.py` (manifest digests + real fake-signed PS4 PKG via OpenOrbis `PkgTool.Core`). |
 | `tests/` | Python validation suite for branding, schemas, DM sorting, avatar privacy, and zero-personalization checks. |
-| `.github/workflows/release-v0.1.2.yml` | iOS-only workflow: validates/tests Swift core and publishes the unsigned iOS IPA to the `v0.1.2` release. |
-| `.github/workflows/console-pkg-v0.1.2.yml` | Console workflow: builds PRX/daemon/host tests, builds a real fake-signed PS4 bootstrap `.pkg` (OpenOrbis), and publishes console assets to the `v0.1.2` release. |
+| `.github/workflows/release-v0.1.3.yml` | iOS-only workflow: validates/tests Swift core and publishes the unsigned iOS IPA to the `v0.1.3` release. |
+| `.github/workflows/console-pkg-v0.1.3.yml` | Console workflow: builds PRX/daemon/host tests, builds a real fake-signed PS4 bootstrap `.pkg` (OpenOrbis), and publishes console assets to the `v0.1.3` release. |
 
 ---
 
@@ -162,7 +162,7 @@ cp pkg_bootstrap/assets/config.json build/pkg_assets/
 cp build/generated/icon0.png build/pkg_assets/
 cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
 
-# Build PS4 eboot.bin from pkg_bootstrap (see .github/workflows/console-pkg-v0.1.2.yml for full flags),
+# Build PS4 eboot.bin from pkg_bootstrap (see .github/workflows/console-pkg-v0.1.3.yml for full flags),
 # then package:
 python scripts/build_pkg.py \
   --assets build/pkg_assets \
@@ -170,7 +170,7 @@ python scripts/build_pkg.py \
   --staging build/pkg_staging \
   --gp4 build/pkg_staging/Jailpanion.gp4 \
   --output-dir dist \
-  --pkg-name Jailpanion-bootstrap-v0.1.2.pkg \
+  --pkg-name Jailpanion-bootstrap-v0.1.3.pkg \
   --pkgtool /path/to/PkgTool.Core
 ```
 
@@ -187,7 +187,7 @@ xcodebuild -project Jailpanion.xcodeproj -scheme Jailpanion \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
 mkdir -p build/Payload
 cp -R build/DerivedData/Build/Products/Release-iphoneos/Jailpanion.app build/Payload/
-(cd build && zip -qry Jailpanion-unsigned-v0.1.2.ipa Payload)
+(cd build && zip -qry Jailpanion-unsigned-v0.1.3.ipa Payload)
 ```
 
 The CI artifact is an **unsigned** IPA. To install on your own device, sign it with your own Apple developer certificate and provisioning profile (for example with a local sideloading tool), or build directly in Xcode with your own team selected. Jailpanion does not distribute signing material.
@@ -215,4 +215,4 @@ In the app, enable **Settings → Mock Fixtures → Use offline mock daemon** an
 
 ## Release
 
-`.github/workflows/release-v0.1.2.yml` runs in a single CI pass: validation tests, PRX/daemon/bootstrap builds, deterministic SVG conversion, fPKG packing, Swift core tests, unsigned IPA build, artifact uploads, and publication of `v0.1.2` release assets.
+`.github/workflows/release-v0.1.3.yml` runs in a single CI pass: validation tests, PRX/daemon/bootstrap builds, deterministic SVG conversion, fPKG packing, Swift core tests, unsigned IPA build, artifact uploads, and publication of `v0.1.3` release assets.

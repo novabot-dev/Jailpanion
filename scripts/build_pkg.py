@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Build a real fake-signed PS4 PKG for the Jailpanion bootstrap installer.
 
 This creates a proper OpenOrbis/LibOrbisPkg GP4 project and invokes
@@ -17,9 +17,9 @@ import shutil
 import subprocess
 from pathlib import Path
 
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 TITLE_ID = "JPBN00001"
-CONTENT_ID = "IV0000-JPBN00001_00-JAILPANION000100"
+CONTENT_ID = "IV0000-JPBN00001_00-JAILPANION000103"
 TITLE = "Jailpanion Bootstrap"
 APP_VER = "01.00"
 PKG_VER = "1.00"
@@ -48,36 +48,57 @@ def write_manifest(assets_dir: Path, template: Path) -> Path:
 
 
 def gp4_xml(staging: Path) -> str:
-    # Deterministic order: sce_sys first, then eboot, then payload files sorted.
+    # Deterministic order: sce_sys, eboot, sce_module (if present), then payload files.
     files = []
-    for name in ("sce_sys/param.sfo", "sce_sys/icon0.png", "eboot.bin"):
+    required = ["sce_sys/param.sfo", "sce_sys/icon0.png", "eboot.bin"]
+    for name in required:
         p = staging / name
         if not p.is_file():
             raise SystemExit(f"missing required PKG file: {p}")
         files.append(name)
 
+    # Optional but commonly required runtime modules (libc.prx, libSceFios2.prx).
+    sce_module = staging / "sce_module"
+    if sce_module.is_dir():
+        for p in sorted(sce_module.glob("*.prx")):
+            files.append(f"sce_module/{p.name}")
+        for p in sorted(sce_module.glob("*.sprx")):
+            files.append(f"sce_module/{p.name}")
+
+    # Optional about dir contents (e.g. right.sprx) if present.
+    about = staging / "sce_sys" / "about"
+    if about.is_dir():
+        for p in sorted(about.rglob("*")):
+            if p.is_file():
+                files.append(str(p.relative_to(staging)).replace("\\", "/"))
+
     # Payload files that the installer copies from /app0.
     for p in sorted(staging.glob("*")):
         if p.is_file() and p.name not in {"eboot.bin"}:
             files.append(p.name)
-    # Nested sce_sys already added.
-    files = [f for i, f in enumerate(files) if f not in files[:i]]
+
+    # De-dupe while preserving order.
+    deduped = []
+    seen = set()
+    for f in files:
+        if f not in seen:
+            seen.add(f)
+            deduped.append(f)
+    files = deduped
 
     lines = [
         '<?xml version="1.0" encoding="utf-8" standalone="yes"?>',
         '<psproject fmt="gp4" version="1000">',
-        f'  <volume>',
-        f'    <volume_type>pkg_ps4_app</volume_type>',
-        f'    <volume_id>PS4VOLUME</volume_id>',
-        f'    <volume_ts>2027-01-01 00:00:00</volume_ts>',
+        '  <volume>',
+        '    <volume_type>pkg_ps4_app</volume_type>',
+        '    <volume_id>PS4VOLUME</volume_id>',
+        '    <volume_ts>2027-01-01 00:00:00</volume_ts>',
         f'    <package content_id="{CONTENT_ID}" passcode="00000000000000000000000000000000"',
         f'             entitlement_key="00000000000000000000000000000000"/>',
-        f'  </volume>',
-        f'  <files img_no="0">',
+        '  </volume>',
+        '  <files img_no="0">',
     ]
     for rel in files:
-        # gp4 uses target path relative to package root; source is local path.
-        # Use forward slashes.
         target = rel.replace("\\", "/")
         orig = str((staging / rel).resolve())
         lines.append(f'    <file targ_path="{target}" orig_path="{orig}"/>')
@@ -85,6 +106,8 @@ def gp4_xml(staging: Path) -> str:
         '  </files>',
         '  <rootdir>',
         '    <dir targ_name="sce_sys"/>',
+        '    <dir targ_name="sce_sys/about"/>',
+        '    <dir targ_name="sce_module"/>',
         '  </rootdir>',
         '</psproject>',
     ]
@@ -156,7 +179,7 @@ def main() -> None:
                         help="PKG staging dir containing eboot.bin and sce_sys/")
     parser.add_argument("--gp4", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--pkg-name", default="Jailpanion-bootstrap-v0.1.2.pkg")
+    parser.add_argument("--pkg-name", default="Jailpanion-bootstrap-v0.1.3.pkg")
     parser.add_argument("--pkgtool", default=None)
     args = parser.parse_args()
 

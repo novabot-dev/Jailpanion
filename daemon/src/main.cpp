@@ -18,7 +18,7 @@ int main(int argc, char **argv) {
         } else if (std::strcmp(argv[i], "--data") == 0 && i + 1 < argc) {
             data_override = argv[++i];
         } else if (std::strcmp(argv[i], "--help") == 0) {
-            std::cout << "jailpaniond 0.1.2 [--config PATH] [--port N] [--data DIR]\n";
+            std::cout << "jailpaniond 0.1.3 [--config PATH] [--port N] [--data DIR]\n";
             return 0;
         }
     }

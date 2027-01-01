@@ -3,7 +3,7 @@
 
 #include <stddef.h>
 
-#define JP_VERSION "0.1.2"
+#define JP_VERSION "0.1.3"
 #define JP_DEFAULT_APP0_ASSETS "/app0/assets"
 #define JP_DEFAULT_DATA_ROOT "/data/jailpanion"
 #define JP_DEFAULT_PLUGINS_INI "/data/GoldHEN/plugins.ini"
