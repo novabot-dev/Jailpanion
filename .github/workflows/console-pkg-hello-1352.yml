@@ -315,13 +315,7 @@ jobs:
           test -s dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg
           cp dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
           # Verify PKG magic
-          python -c "
-import sys
-with open('dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg', 'rb') as f:
-    magic = f.read(4)
-    assert magic == b'\x7fCNT', f'Bad PKG magic: {magic!r}'
-    print('PKG magic OK')
-"
+          python -c "import sys; f=open('dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg','rb'); magic=f.read(4); assert magic == b'\x7fCNT', 'Bad PKG magic: %r' % magic; print('PKG magic OK')"
 
       - name: Upload hello test artifact
         uses: actions/upload-artifact@v4
