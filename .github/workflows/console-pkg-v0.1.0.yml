@@ -93,7 +93,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential ccache libsqlite3-dev librsvg2-bin
+            build-essential ccache libsqlite3-dev librsvg2-bin lld
           ccache -M 200M
 
       - name: Cache ccache and Python packages
@@ -143,10 +143,10 @@ jobs:
           if [ -z "$CREATE_FSELF" ]; then CREATE_FSELF="$(find "$OO" -type f -name 'create-fself' | head -n1 || true)"; fi
           PKGTOOL="$(find "$OO" -type f \( -name 'PkgTool.Core' -o -name 'PkgTool.Core.dll' \) | grep -v windows | head -n1 || true)"
           if [ -z "$PKGTOOL" ]; then PKGTOOL="$(find "$OO" -type f \( -name 'PkgTool.Core' -o -name 'PkgTool.Core.dll' \) | head -n1 || true)"; fi
+          if [ -z "$CLANG" ]; then CLANG="$(command -v clang clang-18 clang-17 || true)"; fi
           echo "clang=$CLANG" >> "$GITHUB_OUTPUT"
           echo "create_fself=$CREATE_FSELF" >> "$GITHUB_OUTPUT"
           echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
-          if [ -z "$CLANG" ]; then CLANG="$(command -v clang clang-18 clang-17 || true)"; fi
           echo "Using clang: $CLANG"
           echo "Using create-fself: $CREATE_FSELF"
           echo "Using PkgTool.Core: $PKGTOOL"
@@ -208,30 +208,24 @@ jobs:
           CREATE_FSELF="${{ steps.oosdk.outputs.create_fself }}"
           mkdir -p build/pkg_staging/sce_sys build/pkg_assets
           # Compile PS4 installer ELF (FreeBSD x86_64, OpenOrbis headers/libs).
-          "$CLANG" --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
-            -isysroot "$OO" -isystem "$OO/include" \
-            -I pkg_bootstrap/include \
-            -DJP_CONSOLE_TARGET=1 \
-            -O2 -Wall -Wextra \
-            -c pkg_bootstrap/src/installer.c -o build/pkg_staging/installer.o
-          "$CLANG" --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
-            -isysroot "$OO" -isystem "$OO/include" \
-            -I pkg_bootstrap/include \
-            -DJP_CONSOLE_TARGET=1 \
-            -O2 -Wall -Wextra \
-            -c pkg_bootstrap/src/sha256.c -o build/pkg_staging/sha256.o
-          "$CLANG" --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
-            -isysroot "$OO" -isystem "$OO/include" \
-            -I pkg_bootstrap/include \
-            -DJP_CONSOLE_TARGET=1 \
-            -O2 -Wall -Wextra \
-            -c pkg_bootstrap/src/main.c -o build/pkg_staging/main.o
+          INCLUDE_DIR="$OO/include"
+          if [ ! -d "$INCLUDE_DIR" ]; then INCLUDE_DIR="$(find "$OO" -type d -name include | head -n1)"; fi
+          CFLAGS_COMMON=(--target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -isysroot "$OO" -isystem "$INCLUDE_DIR" -I pkg_bootstrap/include -DJP_CONSOLE_TARGET=1 -O2 -Wall -Wextra)
+          "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/installer.c -o build/pkg_staging/installer.o
+          "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/sha256.c -o build/pkg_staging/sha256.o
+          "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/main.c -o build/pkg_staging/main.o
           # Link as PS4 ELF. Use lld from toolchain if present.
           LLD="$(find "$OO" -type f -name 'ld.lld' | head -n1 || true)"
+          if [ -z "$LLD" ]; then LLD="$(command -v ld.lld lld || true)"; fi
           LINKER="${LLD:-ld.lld}"
-          CRT="$OO/lib/crt1.o"
-          LINK_ARGS=(-m elf_x86_64 -pie --script "$OO/link.x" --eh-frame-hdr "-L$OO/lib" -lc -lkernel)
-          if [ -f "$CRT" ]; then LINK_ARGS+=("$CRT"); fi
+          LINK_X="$(find "$OO" -name 'link.x' | head -n1 || true)"
+          CRT="$(find "$OO" -name 'crt1.o' | head -n1 || true)"
+          LIBDIR="$(find "$OO" -type d -name lib | head -n1 || true)"
+          if [ -z "$LINK_X" ] || [ -z "$LIBDIR" ]; then
+            echo "Missing link.x or lib dir in OO toolchain"; find "$OO" -maxdepth 3 -type f | sort | head -120; exit 1
+          fi
+          LINK_ARGS=(-m elf_x86_64 -pie --script "$LINK_X" --eh-frame-hdr "-L$LIBDIR" -lc -lkernel)
+          if [ -n "$CRT" ] && [ -f "$CRT" ]; then LINK_ARGS+=("$CRT"); fi
           "$LINKER" "${LINK_ARGS[@]}" \
             build/pkg_staging/installer.o build/pkg_staging/sha256.o build/pkg_staging/main.o \
             -o build/pkg_staging/installer.elf
