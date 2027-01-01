@@ -228,15 +228,12 @@ jobs:
           if [ -z "$LINK_X" ] || [ -z "$LIBDIR" ]; then
             echo "Missing link.x or lib dir in OO toolchain"; find "$OO" -maxdepth 3 -type f | sort | head -120; exit 1
           fi
-          echo "link.x=$LINK_X crt1=$CRT1 crti=$CRTI crtn=$CRTN crtbegin=$CRTBEGIN crtend=$CRTEND libdir=$LIBDIR linker=$LINKER"
+          echo "link.x=$LINK_X crt1=$CRT1 libdir=$LIBDIR linker=$LINKER"
+          # Match OpenOrbis sample: objects/libs then crt1.o at end.
           LINK_ARGS=(-m elf_x86_64 -pie --script "$LINK_X" --eh-frame-hdr "-L$LIBDIR")
-          [ -n "$CRTI" ] && [ -f "$CRTI" ] && LINK_ARGS+=("$CRTI")
-          [ -n "$CRTBEGIN" ] && [ -f "$CRTBEGIN" ] && LINK_ARGS+=("$CRTBEGIN")
-          [ -n "$CRT1" ] && [ -f "$CRT1" ] && LINK_ARGS+=("$CRT1")
           LINK_ARGS+=(build/pkg_staging/installer.o build/pkg_staging/sha256.o build/pkg_staging/main.o)
           LINK_ARGS+=(-lc -lkernel)
-          [ -n "$CRTEND" ] && [ -f "$CRTEND" ] && LINK_ARGS+=("$CRTEND")
-          [ -n "$CRTN" ] && [ -f "$CRTN" ] && LINK_ARGS+=("$CRTN")
+          [ -n "$CRT1" ] && [ -f "$CRT1" ] && LINK_ARGS+=("$CRT1")
           "$LINKER" "${LINK_ARGS[@]}" -o build/pkg_staging/installer.elf
           file build/pkg_staging/installer.elf || true
           readelf -h build/pkg_staging/installer.elf | head -20 || true
