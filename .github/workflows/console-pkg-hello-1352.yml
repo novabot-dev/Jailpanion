@@ -303,17 +303,20 @@ jobs:
             exit 1
           fi
           chmod +x "$CREATE_GP4" 2>/dev/null || true
-          # Build file list for create-gp4 (match OpenOrbis Makefile: eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_module/* sce_sys/about/*)
-          FILES="build/pkg_staging/eboot.bin build/pkg_staging/sce_sys/param.sfo build/pkg_staging/sce_sys/icon0.png"
-          for f in build/pkg_staging/sce_module/*; do [ -f "$f" ] && FILES="$FILES $f"; done
-          for f in build/pkg_staging/sce_sys/about/*; do [ -f "$f" ] && FILES="$FILES $f"; done
-          echo "Creating GP4 with files: $FILES"
-          "$CREATE_GP4" -out build/pkg_staging/Jailpanion.gp4 --content-id="IV0000-JPHL00001_00-JAILPANIONHELLO0" --files $FILES
-          test -s build/pkg_staging/Jailpanion.gp4
+          # Run create-gp4 from the staging directory with relative paths (like OpenOrbis Makefile)
+          cd build/pkg_staging
+          # Build file list with relative paths from staging dir
+          FILES="eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
+          for f in sce_module/*; do [ -f "$f" ] && FILES="$FILES $f"; done
+          for f in sce_sys/about/*; do [ -f "$f" ] && FILES="$FILES $f"; done
+          echo "Creating GP4 with files (relative): $FILES"
+          "$CREATE_GP4" -out Jailpanion.gp4 --content-id="IV0000-JPHL00001_00-JAILPANIONHELLO0" --files $FILES
+          test -s Jailpanion.gp4
           # Build PKG
-          "$PKGTOOL" pkg_build build/pkg_staging/Jailpanion.gp4 dist
-          test -s dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg
-          cp dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
+          "$PKGTOOL" pkg_build Jailpanion.gp4 ../dist
+          test -s ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg
+          cp ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg ../dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
+          cd ../..
           # Verify PKG magic
           python -c "import sys; f=open('dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg','rb'); magic=f.read(4); assert magic == b'\x7fCNT', 'Bad PKG magic: %r' % magic; print('PKG magic OK')"
 
