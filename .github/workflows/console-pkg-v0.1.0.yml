@@ -143,7 +143,7 @@ jobs:
           if [ -z "$CREATE_FSELF" ]; then CREATE_FSELF="$(find "$OO" -type f -name 'create-fself' | head -n1 || true)"; fi
           PKGTOOL="$(find "$OO" -type f \( -name 'PkgTool.Core' -o -name 'PkgTool.Core.dll' \) | grep -v windows | head -n1 || true)"
           if [ -z "$PKGTOOL" ]; then PKGTOOL="$(find "$OO" -type f \( -name 'PkgTool.Core' -o -name 'PkgTool.Core.dll' \) | head -n1 || true)"; fi
-          if [ -z "$CLANG" ]; then CLANG="$(command -v clang clang-18 clang-17 || true)"; fi
+          if [ -z "$CLANG" ]; then CLANG="$(command -v clang clang-18 clang-17 2>/dev/null | head -n1 || true)"; fi
           echo "clang=$CLANG" >> "$GITHUB_OUTPUT"
           echo "create_fself=$CREATE_FSELF" >> "$GITHUB_OUTPUT"
           echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
@@ -216,7 +216,7 @@ jobs:
           "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/main.c -o build/pkg_staging/main.o
           # Link as PS4 ELF. Use lld from toolchain if present.
           LLD="$(find "$OO" -type f -name 'ld.lld' | head -n1 || true)"
-          if [ -z "$LLD" ]; then LLD="$(command -v ld.lld lld || true)"; fi
+          if [ -z "$LLD" ]; then LLD="$(command -v ld.lld lld 2>/dev/null | head -n1 || true)"; fi
           LINKER="${LLD:-ld.lld}"
           LINK_X="$(find "$OO" -name 'link.x' | head -n1 || true)"
           CRT="$(find "$OO" -name 'crt1.o' | head -n1 || true)"
