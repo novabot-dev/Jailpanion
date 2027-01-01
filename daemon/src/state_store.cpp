@@ -168,7 +168,7 @@ Json StateStore::snapshot(const Config &config, const UpnpStatus &upnp) const {
     session["telemetry"] = src.get("telemetry", Json::make_object());
 
     out["schema_version"] = "1.0";
-    out["version"] = "0.1.0";
+    out["version"] = "0.1.1";
     out["updated_at"] = iso8601_utc(now);
     out["session"] = session;
     out["daemon"] = Json::make_object();

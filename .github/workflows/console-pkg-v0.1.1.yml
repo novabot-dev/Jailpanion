@@ -1,21 +1,21 @@
-﻿name: Console PKG v0.1.0
+﻿name: Console PKG v0.1.1
 
 on:
   workflow_dispatch:
   push:
     tags:
-      - 'v0.1.0'
+      - 'v0.1.1'
 
 permissions:
   contents: write
 
 concurrency:
-  group: console-pkg-v0.1.0
+  group: console-pkg-v0.1.1
   cancel-in-progress: false
 
 env:
-  RELEASE_VERSION: '0.1.0'
-  RELEASE_TAG: 'v0.1.0'
+  RELEASE_VERSION: '0.1.1'
+  RELEASE_TAG: 'v0.1.1'
   OO_TOOLCHAIN_VERSION: 'v0.5.4'
   OO_TOOLCHAIN_URL: 'https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz'
 
@@ -294,7 +294,7 @@ jobs:
           if-no-files-found: error
 
   publish-console-release:
-    name: Publish v0.1.0 console/PKG release assets
+    name: Publish v0.1.1 console/PKG release assets
     needs: build-console
     runs-on: ubuntu-latest
     steps:
@@ -313,7 +313,7 @@ jobs:
         run: |
           gh release delete-asset "${{ env.RELEASE_TAG }}" "jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.fpkg" -y || true
 
-      - name: Create or update v0.1.0 release
+      - name: Create or update v0.1.1 release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
@@ -321,7 +321,7 @@ jobs:
           draft: false
           prerelease: false
           generate_release_notes: false
-          body_path: RELEASE_NOTES_v0.1.0.md
+          body_path: RELEASE_NOTES_v0.1.1.md
           files: |
             dist/Jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.pkg
           fail_on_unmatched_files: true

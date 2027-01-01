@@ -71,7 +71,7 @@ int main(void) {
     assert(mkdir(goldhen, 0755) == 0);
 
     const char *manifest =
-        "{\"name\":\"Jailpanion Bootstrap\",\"version\":\"0.1.0\","
+        "{\"name\":\"Jailpanion Bootstrap\",\"version\":\"0.1.1\","
         "\"title_id\":\"JPBN00001\",\"assets\":["
         "{\"source\":\"jailpaniond.elf\",\"target\":\"/data/jailpanion/jailpaniond.elf\",\"mode\":\"0755\",\"sha256\":\"";
     char full_manifest[2048];

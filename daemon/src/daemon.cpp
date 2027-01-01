@@ -145,7 +145,7 @@ int Daemon::run() {
         std::cerr << "unable to bind port " << config_.port << std::endl;
         return 1;
     }
-    std::cout << "jailpaniond 0.1.0 listening on TCP port " << config_.port
+    std::cout << "jailpaniond 0.1.1 listening on TCP port " << config_.port
               << " (pairing token stored with mode 0600 at " << config_.pairing_token_file << ")"
               << std::endl;
 
@@ -226,7 +226,7 @@ HttpResponse Daemon::dispatch(const HttpRequest &req) {
     if (method == "GET" && path == "/v1/health") {
         Json j = Json::make_object();
         j["status"] = "ok";
-        j["version"] = "0.1.0";
+        j["version"] = "0.1.1";
         j["port"] = config_.port;
         j["uptime_seconds"] = uptime_seconds();
         j["authenticated"] = true;
