@@ -86,6 +86,30 @@ def gp4_xml(staging: Path) -> str:
             deduped.append(f)
     files = deduped
 
+    def add_path(tree: dict, parts: list[str]) -> None:
+        cur = tree
+        for part in parts[:-1]:
+            cur = cur.setdefault(part, {})
+        cur.setdefault(parts[-1], None)  # file leaf
+
+    tree: dict = {}
+    for rel in files:
+        add_path(tree, rel.replace("\\", "/").split("/"))
+
+    def emit_dir(name: str, node: dict, indent: str) -> list[str]:
+        out = [f"{indent}<dir targ_name=\"{name}\">"]
+        # dirs first, then files
+        for k in sorted(node.keys()):
+            v = node[k]
+            if isinstance(v, dict):
+                out.extend(emit_dir(k, v, indent + "  "))
+        for k in sorted(node.keys()):
+            v = node[k]
+            if v is None:
+                out.append(f"{indent}  <file targ_name=\"{k}\"/>")
+        out.append(f"{indent}</dir>")
+        return out
+
     lines = [
         '<?xml version="1.0" encoding="utf-8" standalone="yes"?>',
         '<psproject fmt="gp4" version="1000">',
@@ -105,9 +129,17 @@ def gp4_xml(staging: Path) -> str:
     lines += [
         '  </files>',
         '  <rootdir>',
-        '    <dir targ_name="sce_sys"/>',
-        '    <dir targ_name="sce_sys/about"/>',
-        '    <dir targ_name="sce_module"/>',
+    ]
+    # root can contain both dirs and files
+    for k in sorted(tree.keys()):
+        v = tree[k]
+        if isinstance(v, dict):
+            lines.extend(emit_dir(k, v, "    "))
+    for k in sorted(tree.keys()):
+        v = tree[k]
+        if v is None:
+            lines.append(f'    <file targ_name="{k}"/>')
+    lines += [
         '  </rootdir>',
         '</psproject>',
     ]
