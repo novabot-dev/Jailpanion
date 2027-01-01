@@ -131,7 +131,13 @@ jobs:
           if [ -d "$OO/PS4Toolchain" ]; then OO="$OO/PS4Toolchain"; fi
           echo "OO_PS4_TOOLCHAIN=$OO" >> "$GITHUB_ENV"
           # Find clang/lld/create-fself/PkgTool.Core in extracted toolchain.
-          CLANG="$(find "$OO" -type f \( -name 'clang' -o -name 'clang-18' -o -name 'clang-17' -o -name 'clang++' -o -name 'clang++-18' \) | grep -v windows | head -n1 || true)"
+          echo "OO root: $OO"
+          ls -la "$OO" || true
+          ls -la "$OO/bin" 2>/dev/null || true
+          ls -la "$OO/bin/linux" 2>/dev/null || true
+          find "$OO/bin" -maxdepth 3 -type f 2>/dev/null | sort | head -80 || true
+          CLANG="$(find "$OO" -type f \( -name 'clang' -o -name 'clang-18' -o -name 'clang-17' -o -name 'clang++' -o -name 'clang++-18' -o -name 'ps4-clang' -o -name 'ps4-clang++' \) | grep -v windows | head -n1 || true)"
+          if [ -z "$CLANG" ]; then CLANG="$(find "$OO/bin" -type f 2>/dev/null | grep -E '/clang(\+\+)?(-[0-9]+)?$' | grep -v windows | head -n1 || true)"; fi
           if [ -z "$CLANG" ]; then CLANG="$(find "$OO/bin" -type f -executable 2>/dev/null | grep clang | grep -v windows | head -n1 || true)"; fi
           CREATE_FSELF="$(find "$OO" -type f -name 'create-fself' | grep linux | head -n1 || true)"
           if [ -z "$CREATE_FSELF" ]; then CREATE_FSELF="$(find "$OO" -type f -name 'create-fself' | head -n1 || true)"; fi
@@ -140,13 +146,10 @@ jobs:
           echo "clang=$CLANG" >> "$GITHUB_OUTPUT"
           echo "create_fself=$CREATE_FSELF" >> "$GITHUB_OUTPUT"
           echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+          if [ -z "$CLANG" ]; then CLANG="$(command -v clang clang-18 clang-17 || true)"; fi
           echo "Using clang: $CLANG"
           echo "Using create-fself: $CREATE_FSELF"
           echo "Using PkgTool.Core: $PKGTOOL"
-          echo "OO root: $OO"
-          ls -la "$OO" || true
-          ls -la "$OO/bin" 2>/dev/null || true
-          ls -la "$OO/bin/linux" 2>/dev/null || true
           test -n "$CLANG"
           test -n "$CREATE_FSELF"
           chmod +x "$CLANG" "$CREATE_FSELF" "$(dirname "$CREATE_FSELF")"/* 2>/dev/null || true
