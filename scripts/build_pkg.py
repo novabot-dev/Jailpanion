@@ -17,7 +17,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 TITLE_ID = "JPBN00001"
 CONTENT_ID = "IV0000-JPBN00001_00-JAILPANION000100"
 TITLE = "Jailpanion Bootstrap"
@@ -156,7 +156,7 @@ def main() -> None:
                         help="PKG staging dir containing eboot.bin and sce_sys/")
     parser.add_argument("--gp4", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--pkg-name", default="Jailpanion-bootstrap-v0.1.1.pkg")
+    parser.add_argument("--pkg-name", default="Jailpanion-bootstrap-v0.1.2.pkg")
     parser.add_argument("--pkgtool", default=None)
     args = parser.parse_args()
 
