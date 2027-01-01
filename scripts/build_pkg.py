@@ -135,6 +135,8 @@ def ensure_param_sfo(pkgtool: str, staging: Path) -> None:
         ("CONTENT_ID", "--type", "utf8", "--maxsize", "48", "--value", CONTENT_ID),
         ("DOWNLOAD_DATA_SIZE", "--type", "integer", "--maxsize", "4", "--value", "0"),
         ("FORMAT", "--type", "utf8", "--maxsize", "4", "--value", "obs"),
+        ("MASTER_VERSION", "--type", "utf8", "--maxsize", "8", "--value", PKG_VER),
+        ("PARENTAL_LEVEL", "--type", "integer", "--maxsize", "4", "--value", "1"),
         ("SYSTEM_VER", "--type", "integer", "--maxsize", "4", "--value", "0"),
         ("TITLE", "--type", "utf8", "--maxsize", "128", "--value", TITLE),
         ("TITLE_ID", "--type", "utf8", "--maxsize", "12", "--value", TITLE_ID),
