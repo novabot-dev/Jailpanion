@@ -4,9 +4,7 @@ First public release of the Jailpanion open-source monorepo.
 
 ## Included
 
-- **PS4 status PRX** (`jailpanion_status.prx`) - GoldHEN plugin emitting local console state over IPC.
-- **Console daemon** (`jailpaniond.elf`) - signed local API (HMAC-SHA256), optional UPnP IGD mapping, DM-only social bridge (default OFF), queue/storage endpoints.
-- **Bootstrap PS4 installer PKG** (`Jailpanion-bootstrap-v0.1.0.pkg`) - real fake-signed PS4 package built with OpenOrbis/LibOrbisPkg (`PkgTool.Core`). Installs payloads after explicit on-console confirmation, verifies SHA-256 manifest, performs atomic `plugins.ini` backup/update, then hands off to daemon.
+- **Bootstrap PS4 installer PKG** (`Jailpanion-bootstrap-v0.1.0.pkg`) - real fake-signed PS4 package built with OpenOrbis/LibOrbisPkg (`PkgTool.Core`). Contains the payloads inside the PKG and installs them after explicit on-console confirmation (SHA-256 manifest verification, atomic `plugins.ini` backup/update, daemon handoff).
 - **iOS app IPA** (`Jailpanion-unsigned-v0.1.0.ipa`) - unsigned SwiftUI iOS 26+ client (install/sign with your own tooling).
 
 ## Safety / compatibility

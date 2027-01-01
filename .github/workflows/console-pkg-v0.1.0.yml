@@ -278,11 +278,7 @@ jobs:
         with:
           name: jailpanion-console-${{ env.RELEASE_VERSION }}
           path: |
-            dist/jailpaniond.elf
-            dist/jailpanion_status.prx
             dist/Jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.pkg
-            dist/manifest.json
-            dist/icon0.png
           if-no-files-found: error
 
   publish-console-release:
@@ -315,9 +311,5 @@ jobs:
           generate_release_notes: false
           body_path: RELEASE_NOTES_v0.1.0.md
           files: |
-            dist/jailpaniond.elf
-            dist/jailpanion_status.prx
             dist/Jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.pkg
-            dist/manifest.json
-            dist/icon0.png
           fail_on_unmatched_files: true
