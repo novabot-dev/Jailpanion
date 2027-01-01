@@ -2,6 +2,9 @@
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v0.1.3b2'
 
 permissions:
   contents: write
