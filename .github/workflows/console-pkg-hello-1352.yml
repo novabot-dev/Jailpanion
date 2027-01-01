@@ -242,13 +242,25 @@ jobs:
             --out build/generated \
             --appiconset build/generated/AppIcon.appiconset
 
-      - name: Stage sce_sys/icon0.png and runtime modules
+      - name: Stage sce_sys/param.sfo, icon0.png, and runtime modules
         shell: bash
         run: |
           set -euo pipefail
           PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
           mkdir -p build/pkg_staging/sce_sys build/pkg_staging/sce_module build/pkg_staging/sce_sys/about
           cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
+          # Generate param.sfo using PkgTool.Core (match OpenOrbis Makefile exactly)
+          "$PKGTOOL" sfo_new build/pkg_staging/sce_sys/param.sfo
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value "01.00"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo ATTRIBUTE --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo CATEGORY --type Utf8 --maxsize 4 --value "gd"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "IV0000-JPHL00001_00-JAILPANIONHELLO0"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo DOWNLOAD_DATA_SIZE --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo SYSTEM_VER --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value "Jailpanion Hello 13.52 Test"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "JPHL00001"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
           # Copy runtime modules from toolchain if present
           OO="$OO_PS4_TOOLCHAIN"
           LIBC_PRX="$(find "$OO" -type f -name 'libc.prx' | head -n1 || true)"
@@ -278,21 +290,34 @@ jobs:
           mkdir -p build/pkg_assets
           cp build/generated/icon0.png build/pkg_assets/icon0.png
 
-      - name: Build fake-signed PS4 PKG (LibOrbisPkg/PkgTool.Core via build_pkg.py)
+      - name: Build fake-signed PS4 PKG (create-gp4 + PkgTool.Core - match OpenOrbis Makefile)
         shell: bash
         run: |
           set -euo pipefail
           PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
+          CREATE_GP4="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'create-gp4' | grep -v windows | head -n1 || true)"
+          if [ -z "$CREATE_GP4" ]; then
+            echo "create-gp4 not found in toolchain"
+            exit 1
+          fi
+          chmod +x "$CREATE_GP4" 2>/dev/null || true
           # Ensure sce_sys icon exists for package.
           cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
-          python scripts/build_pkg.py \
-            --assets build/pkg_assets \
-            --manifest-template pkg_bootstrap/hello_manifest.json \
-            --staging build/pkg_staging \
-            --gp4 build/pkg_staging/Jailpanion.gp4 \
-            --output-dir dist \
-            --pkg-name Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg \
-            --pkgtool "$PKGTOOL"
+          # Run create-gp4 from staging directory with relative paths (like OpenOrbis Makefile)
+          cd build/pkg_staging
+          FILES="eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
+          for f in sce_module/*; do [ -f "$f" ] && FILES="$FILES $f"; done
+          for f in sce_sys/about/*; do [ -f "$f" ] && FILES="$FILES $f"; done
+          echo "Creating GP4 with files (relative): $FILES"
+          "$CREATE_GP4" -out Jailpanion.gp4 --content-id="IV0000-JPHL00001_00-JAILPANIONHELLO0" --files $FILES
+          test -s Jailpanion.gp4
+          # Build PKG with PkgTool.Core
+          "$PKGTOOL" pkg_build Jailpanion.gp4 ../dist
+          test -s ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg
+          cp ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg ../dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
+          cd ../..
+          # Verify PKG magic
+          python -c "import sys; f=open('dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg','rb'); magic=f.read(4); assert magic == b'\x7fCNT', 'Bad PKG magic: %r' % magic; print('PKG magic OK')"
 
       - name: Upload hello test artifact
         uses: actions/upload-artifact@v4
