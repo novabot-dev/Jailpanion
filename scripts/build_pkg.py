@@ -69,7 +69,7 @@ def gp4_xml(staging: Path) -> str:
         f'  <volume>',
         f'    <volume_type>pkg_ps4_app</volume_type>',
         f'    <volume_id>PS4VOLUME</volume_id>',
-        f'    <volume_ts>{os.environ.get("SOURCE_DATE_EPOCH", "0")}</volume_ts>',
+        f'    <volume_ts>2027-01-01 00:00:00</volume_ts>',
         f'    <package content_id="{CONTENT_ID}" passcode="00000000000000000000000000000000"',
         f'             entitlement_key="00000000000000000000000000000000"/>',
         f'  </volume>',
