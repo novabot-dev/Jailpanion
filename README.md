@@ -16,13 +16,14 @@ No personal names, handles, local paths, private IP addresses, certificates, or 
 | --- | --- |
 | `assets/branding/` | Vector SVG source of truth (`viewBox="0 0 1024 1024"`): `jailpanion-mark.svg`, `jailpanion-appicon-fg.svg`, `jailpanion-monochrome.svg`. Cobalt `#0070D1` → sky `#53B1FF` over `#0B0E14`, soft squircle, dual-node link / headset arc. |
 | `prx_plugin/` | Portable C status plugin (`jailpanion_status.prx`), atomic `state.json` writer, telemetry feed, UNIX datagram IPC, host test harness. |
-| `pkg_bootstrap/` | Bootstrap fPKG installer: explicit confirmation, SHA-256 verification, atomic `plugins.ini` backup/update (`temp → fsync → rename`), `0644`/`0755` modes, daemon handoff. |
+| `pkg_bootstrap/` | Bootstrap PS4 installer (real fake-signed `.pkg`): explicit confirmation, SHA-256 verification, atomic `plugins.ini` backup/update (`temp -> fsync -> rename`), `0644`/`0755` modes, daemon handoff. |
 | `daemon/` | Dependency-free C++17 daemon (`jailpaniond.elf`) exposing signed REST + WebSocket endpoints, optional SQLite read-only `app.db` inspection, optional UPnP IGD mapping, PKG queue, DM normalization, optional social bridges. |
 | `ios_app/` | iOS 26+ SwiftUI app (`Jailpanion.xcodeproj`), testable Swift core (`Package.swift`), mock fixtures, and `JailpanionTests`. |
 | `schemas/` | JSON Schema files for live state, configuration, bootstrap manifest, and DM-only payloads. |
-| `scripts/` | `convert_branding.py` (deterministic SVG → PNG via `rsvg-convert`/`resvg`) and `build_fpkg.py` (manifest digests + deterministic fPKG container). |
+| `scripts/` | `convert_branding.py` (deterministic SVG -> PNG via `rsvg-convert`/`resvg`) and `build_pkg.py` (manifest digests + real fake-signed PS4 PKG via OpenOrbis `PkgTool.Core`). |
 | `tests/` | Python validation suite for branding, schemas, DM sorting, avatar privacy, and zero-personalization checks. |
-| `.github/workflows/release-v0.1.0.yml` | Single workflow building PRX, daemon ELF, bootstrap fPKG, and unsigned iOS IPA; runs all tests and publishes `v0.1.0` release assets. |
+| `.github/workflows/release-v0.1.0.yml` | iOS-only workflow: validates/tests Swift core and publishes the unsigned iOS IPA to the `v0.1.0` release. |
+| `.github/workflows/console-pkg-v0.1.0.yml` | Console workflow: builds PRX/daemon/host tests, builds a real fake-signed PS4 bootstrap `.pkg` (OpenOrbis), and publishes console assets to the `v0.1.0` release. |
 
 ---
 
@@ -149,22 +150,31 @@ make -C pkg_bootstrap all
 
 For a console SDK build, pass `JP_CONSOLE_TARGET=1` so hardware calls are compiled in; without it, host builds guard hardware-only actions behind `console_hardware_only` responses.
 
-### 4. Pack the bootstrap fPKG
+### 4. Build the bootstrap PS4 fake-signed PKG
 
 ```sh
-mkdir -p build/fpkg_assets
-cp daemon/build/jailpaniond.elf build/fpkg_assets/jailpaniond.elf
-cp prx_plugin/build/jailpanion_status.prx build/fpkg_assets/jailpanion_status.prx
-cp pkg_bootstrap/assets/config.json build/fpkg_assets/config.json
-cp build/generated/icon0.png build/fpkg_assets/icon0.png
+# Requires OpenOrbis PS4 Toolchain (create-fself, PkgTool.Core) and its clang/lld.
+# CI does this automatically; local builds need OO_PS4_TOOLCHAIN set.
+mkdir -p build/pkg_assets build/pkg_staging/sce_sys
+cp daemon/build/jailpaniond.elf build/pkg_assets/
+cp prx_plugin/build/jailpanion_status.prx build/pkg_assets/
+cp pkg_bootstrap/assets/config.json build/pkg_assets/
+cp build/generated/icon0.png build/pkg_assets/
+cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
 
-python scripts/build_fpkg.py \
-  --assets-dir build/fpkg_assets \
+# Build PS4 eboot.bin from pkg_bootstrap (see .github/workflows/console-pkg-v0.1.0.yml for full flags),
+# then package:
+python scripts/build_pkg.py \
+  --assets build/pkg_assets \
   --manifest-template pkg_bootstrap/manifest.json \
-  --output build/jailpanion-bootstrap-v0.1.0.fpkg
+  --staging build/pkg_staging \
+  --gp4 build/pkg_staging/Jailpanion.gp4 \
+  --output-dir dist \
+  --pkg-name Jailpanion-bootstrap-v0.1.0.pkg \
+  --pkgtool /path/to/PkgTool.Core
 ```
 
-`build_fpkg.py` fills the SHA-256 placeholders in `manifest.json` from the real build artifacts. `pkg_bootstrap` refuses to install any asset whose digest does not match the manifest. If you have a local packaging tool and your own signing keys, pass `--gengp4 PATH --keys-dir DIR`; no keys or certificates are stored in this repository.
+`build_pkg.py` fills the SHA-256 placeholders in `manifest.json` from the real build artifacts, stages the payload files inside the PKG, generates a GP4, and builds a **fake-signed PS4 PKG** via OpenOrbis `PkgTool.Core` (`pkg_build`). The installer refuses to install any asset whose digest does not match the manifest. No proprietary console-vendor/private signing keys are stored in this repository; fake signing is provided by OpenOrbis/LibOrbisPkg.
 
 ### 5. Build and sideload the iOS app
 

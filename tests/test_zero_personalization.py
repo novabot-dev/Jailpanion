@@ -32,7 +32,7 @@ SWIFT_ATTRS = {
     "escaping", "Sendable", "MainActor", "objc", "discardableResult",
     "inlinable", "inline", "preconcurrency", "retroactive", "unknown",
     "FocusState", "Namespace", "GestureState", "SceneBuilder", "testable",
-    "v4", "v5", "v6", "v7", "executable_path",
+    "v1", "v2", "v3", "v4", "v5", "v6", "v7", "executable_path",
 }
 
 

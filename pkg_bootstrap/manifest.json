@@ -23,7 +23,7 @@
     },
     {
       "source": "icon0.png",
-      "target": "/app0/icon0.png",
+      "target": "/data/jailpanion/icon0.png",
       "mode": "0644",
       "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }

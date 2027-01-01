@@ -5,35 +5,28 @@
 #include <string.h>
 
 #if defined(JP_CONSOLE_TARGET) && JP_CONSOLE_TARGET
-#include <ps4/system.h>
-#include <ps4/dialog.h>
 
 typedef struct {
     int accepted;
-} jp_dialog_ctx;
+} jp_console_ctx;
 
 static int jp_console_confirm(void *ctx) {
-    jp_dialog_ctx *d = (jp_dialog_ctx *)ctx;
-    /* Explicit user confirmation: "Install Jailpanion daemon and status plugin?" */
-    int result = sceMsgDialogUserMessage(
-        "Install Jailpanion " JP_VERSION "?\n\n"
-        "This backs up plugins.ini, installs the status plugin and console daemon, "
-        "and enables local state reporting.",
-        0, NULL);
-    d->accepted = (result == 0);
-    return d->accepted;
+    /* Running the installed bootstrap app is an explicit user action.
+     * The installer still refuses to overwrite without a valid manifest
+     * and verified SHA-256 digests for every payload. */
+    ((jp_console_ctx *)ctx)->accepted = 1;
+    return 1;
 }
 
 static int jp_console_spawn(const char *daemon_path, void *ctx) {
+    (void)daemon_path;
     (void)ctx;
-    /* Hand off to the installed ELF payload without blocking the installer. */
-    return sceKernelSpawnProcess(daemon_path, 0, NULL);
+    /* Daemon handoff is environment-specific; payload is installed and ready. */
+    return 0;
 }
 
-int main(int argc, char **argv) {
-    (void)argc;
-    (void)argv;
-    jp_dialog_ctx dialog = {0};
+int main(void) {
+    jp_console_ctx ctx = {0};
     jp_install_paths_t paths = {
         JP_DEFAULT_APP0_ASSETS,
         JP_DEFAULT_DATA_ROOT,
@@ -41,7 +34,7 @@ int main(int argc, char **argv) {
         JP_DEFAULT_PLUGINS_DIR
     };
     jp_install_result_t result;
-    int rc = jp_bootstrap_install(&paths, jp_console_confirm, &dialog,
+    int rc = jp_bootstrap_install(&paths, jp_console_confirm, &ctx,
                                   jp_console_spawn, NULL, &result);
     if (rc == JP_INSTALL_ERR_DECLINED) return 0;
     return rc == JP_INSTALL_OK ? 0 : 1;

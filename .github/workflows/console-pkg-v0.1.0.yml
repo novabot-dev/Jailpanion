@@ -16,6 +16,8 @@ concurrency:
 env:
   RELEASE_VERSION: '0.1.0'
   RELEASE_TAG: 'v0.1.0'
+  OO_TOOLCHAIN_VERSION: 'v0.5.4'
+  OO_TOOLCHAIN_URL: 'https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz'
 
 jobs:
   validate-console:
@@ -67,7 +69,7 @@ jobs:
         run: make -C daemon test
 
   build-console:
-    name: Build PRX, daemon ELF, and bootstrap fPKG
+    name: Build PRX, daemon ELF, and bootstrap fake-signed PKG
     needs: validate-console
     runs-on: ubuntu-latest
     env:
@@ -81,6 +83,11 @@ jobs:
         uses: actions/setup-python@v6
         with:
           python-version: '3.12'
+
+      - name: Set up .NET (for PkgTool.Core)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
 
       - name: Install toolchain, ccache, and deterministic SVG converter
         run: |
@@ -98,83 +105,215 @@ jobs:
           key: console-${{ runner.os }}-build-${{ hashFiles('daemon/**', 'prx_plugin/**', 'pkg_bootstrap/**', 'scripts/*.py') }}
           restore-keys: console-${{ runner.os }}-build-
 
+      - name: Cache OpenOrbis PS4 toolchain
+        id: cache-oosdk
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/oosdk
+          key: oosdk-${{ env.OO_TOOLCHAIN_VERSION }}-linux
+
+      - name: Download OpenOrbis PS4 toolchain
+        if: steps.cache-oosdk.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/oosdk"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/toolchain.tar.gz" "$OO_TOOLCHAIN_URL"
+          tar -xzf "$RUNNER_TEMP/toolchain.tar.gz" -C "$RUNNER_TEMP/oosdk" --strip-components=1
+          rm -f "$RUNNER_TEMP/toolchain.tar.gz"
+
+      - name: Resolve OpenOrbis tools
+        id: oosdk
+        shell: bash
+        run: |
+          set -euo pipefail
+          OO="$RUNNER_TEMP/oosdk"
+          echo "OO_PS4_TOOLCHAIN=$OO" >> "$GITHUB_ENV"
+          # Find clang/lld/create-fself/PkgTool.Core in extracted toolchain.
+          CLANG="$(find "$OO" -type f \( -name 'clang' -o -name 'clang-18' -o -name 'clang-17' \) | head -n1)"
+          CREATE_FSELF="$(find "$OO" -type f -name 'create-fself' | grep linux | head -n1 || true)"
+          if [ -z "$CREATE_FSELF" ]; then CREATE_FSELF="$(find "$OO" -type f -name 'create-fself' | head -n1)"; fi
+          PKGTOOL="$(find "$OO" -type f \( -name 'PkgTool.Core' -o -name 'PkgTool.Core.dll' \) | grep -v windows | head -n1 || true)"
+          if [ -z "$PKGTOOL" ]; then PKGTOOL="$(find "$OO" -type f \( -name 'PkgTool.Core' -o -name 'PkgTool.Core.dll' \) | head -n1)"; fi
+          echo "clang=$CLANG" >> "$GITHUB_OUTPUT"
+          echo "create_fself=$CREATE_FSELF" >> "$GITHUB_OUTPUT"
+          echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+          echo "Using clang: $CLANG"
+          echo "Using create-fself: $CREATE_FSELF"
+          echo "Using PkgTool.Core: $PKGTOOL"
+          test -n "$CLANG"
+          test -n "$CREATE_FSELF"
+          chmod +x "$CLANG" "$CREATE_FSELF" "$(dirname "$CREATE_FSELF")"/* 2>/dev/null || true
+          if [ -n "$PKGTOOL" ]; then chmod +x "$PKGTOOL" 2>/dev/null || true; fi
+
+      - name: Ensure PkgTool.Core is runnable (build from source fallback)
+        id: pkgtool
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKGTOOL="${{ steps.oosdk.outputs.pkgtool }}"
+          if [ -n "$PKGTOOL" ] && [ -f "$PKGTOOL" ]; then
+            if [[ "$PKGTOOL" == *.dll ]]; then
+              if dotnet "$PKGTOOL" sfo_new /tmp/test.sfo >/dev/null 2>&1; then
+                echo "Bundled PkgTool.Core (dll) works."
+                echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            else
+              chmod +x "$PKGTOOL" 2>/dev/null || true
+              if "$PKGTOOL" sfo_new /tmp/test.sfo >/dev/null 2>&1; then
+                echo "Bundled PkgTool.Core works."
+                echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            fi
+          fi
+          echo "Bundled PkgTool.Core not found/runnable; building LibOrbisPkg from source..."
+          rm -rf "$RUNNER_TEMP/LibOrbisPkg"
+          git clone --depth 1 https://github.com/OpenOrbis/LibOrbisPkg.git "$RUNNER_TEMP/LibOrbisPkg"
+          # Try publish as-is; if framework mismatch, retarget to net8.0.
+          if ! dotnet publish "$RUNNER_TEMP/LibOrbisPkg/PkgTool.Core/PkgTool.Core.csproj" -c Release -r linux-x64 -o "$RUNNER_TEMP/pkgtool" -p:PublishSingleFile=true -p:SelfContained=true; then
+            sed -i 's/<TargetFramework>.*<\/TargetFramework>/<TargetFramework>net8.0<\/TargetFramework>/' "$RUNNER_TEMP/LibOrbisPkg/PkgTool.Core/PkgTool.Core.csproj" "$RUNNER_TEMP/LibOrbisPkg/LibOrbisPkg.Core/LibOrbisPkg.Core.csproj"
+            dotnet publish "$RUNNER_TEMP/LibOrbisPkg/PkgTool.Core/PkgTool.Core.csproj" -c Release -r linux-x64 -o "$RUNNER_TEMP/pkgtool" -p:PublishSingleFile=true -p:SelfContained=true
+          fi
+          PKGTOOL="$RUNNER_TEMP/pkgtool/PkgTool.Core"
+          chmod +x "$PKGTOOL"
+          "$PKGTOOL" sfo_new /tmp/test2.sfo >/dev/null
+          echo "pkgtool=$PKGTOOL" >> "$GITHUB_OUTPUT"
+
       - name: Build status PRX and host harness
-        run: make -C prx_plugin all
+        run: make -C prx_plugin clean all
 
       - name: Build jailpaniond.elf
-        run: make -C daemon build/jailpaniond.elf
+        run: make -C daemon clean all
 
-      - name: Build bootstrap installer
-        run: make -C pkg_bootstrap all
+      - name: Build bootstrap installer (host test binary)
+        run: make -C pkg_bootstrap clean all
+
+      - name: Build PS4 bootstrap eboot.bin (OpenOrbis)
+        shell: bash
+        run: |
+          set -euo pipefail
+          OO="$OO_PS4_TOOLCHAIN"
+          CLANG="${{ steps.oosdk.outputs.clang }}"
+          CREATE_FSELF="${{ steps.oosdk.outputs.create_fself }}"
+          mkdir -p build/pkg_staging/sce_sys build/pkg_assets
+          # Compile PS4 installer ELF (FreeBSD x86_64, OpenOrbis headers/libs).
+          "$CLANG" --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
+            -isysroot "$OO" -isystem "$OO/include" \
+            -I pkg_bootstrap/include \
+            -DJP_CONSOLE_TARGET=1 \
+            -O2 -Wall -Wextra \
+            -c pkg_bootstrap/src/installer.c -o build/pkg_staging/installer.o
+          "$CLANG" --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
+            -isysroot "$OO" -isystem "$OO/include" \
+            -I pkg_bootstrap/include \
+            -DJP_CONSOLE_TARGET=1 \
+            -O2 -Wall -Wextra \
+            -c pkg_bootstrap/src/sha256.c -o build/pkg_staging/sha256.o
+          "$CLANG" --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
+            -isysroot "$OO" -isystem "$OO/include" \
+            -I pkg_bootstrap/include \
+            -DJP_CONSOLE_TARGET=1 \
+            -O2 -Wall -Wextra \
+            -c pkg_bootstrap/src/main.c -o build/pkg_staging/main.o
+          # Link as PS4 ELF. Use lld from toolchain if present.
+          LLD="$(find "$OO" -type f -name 'ld.lld' | head -n1 || true)"
+          LINKER="${LLD:-ld.lld}"
+          CRT="$OO/lib/crt1.o"
+          LINK_ARGS=(-m elf_x86_64 -pie --script "$OO/link.x" --eh-frame-hdr "-L$OO/lib" -lc -lkernel)
+          if [ -f "$CRT" ]; then LINK_ARGS+=("$CRT"); fi
+          "$LINKER" "${LINK_ARGS[@]}" \
+            build/pkg_staging/installer.o build/pkg_staging/sha256.o build/pkg_staging/main.o \
+            -o build/pkg_staging/installer.elf
+          # Fake-sign as eboot.bin (OpenOrbis create-fself).
+          "$CREATE_FSELF" -in build/pkg_staging/installer.elf -out build/pkg_staging/eboot.bin --eboot "eboot.bin" --paid 0x3800000000000011
+          test -s build/pkg_staging/eboot.bin
 
       - name: Convert vector SVG branding to deterministic PNGs
         run: |
           python scripts/convert_branding.py \
+            --branding assets/branding \
             --out build/generated \
             --appiconset build/generated/AppIcon.appiconset
 
-      - name: Compute manifest digests and pack bootstrap fPKG
+      - name: Assemble payload assets
         run: |
-          mkdir -p build/fpkg_assets
-          cp daemon/build/jailpaniond.elf build/fpkg_assets/jailpaniond.elf
-          cp prx_plugin/build/jailpanion_status.prx build/fpkg_assets/jailpanion_status.prx
-          cp pkg_bootstrap/assets/config.json build/fpkg_assets/config.json
-          cp build/generated/icon0.png build/fpkg_assets/icon0.png
-          python scripts/build_fpkg.py \
-            --assets-dir build/fpkg_assets \
+          set -euo pipefail
+          mkdir -p build/pkg_assets
+          cp daemon/build/jailpaniond.elf build/pkg_assets/jailpaniond.elf
+          cp prx_plugin/build/jailpanion_status.prx build/pkg_assets/jailpanion_status.prx
+          cp pkg_bootstrap/assets/config.json build/pkg_assets/config.json
+          cp build/generated/icon0.png build/pkg_assets/icon0.png
+
+      - name: Build fake-signed PS4 PKG (LibOrbisPkg/PkgTool.Core)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
+          # Ensure sce_sys icon exists for package.
+          cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
+          python scripts/build_pkg.py \
+            --assets build/pkg_assets \
             --manifest-template pkg_bootstrap/manifest.json \
-            --output build/jailpanion-bootstrap-v0.1.0.fpkg
+            --staging build/pkg_staging \
+            --gp4 build/pkg_staging/Jailpanion.gp4 \
+            --output-dir dist \
+            --pkg-name Jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.pkg \
+            --pkgtool "$PKGTOOL"
 
       - name: Stage console release artifacts
         run: |
-          mkdir -p dist/console
-          cp prx_plugin/build/jailpanion_status.prx dist/console/
-          cp daemon/build/jailpaniond.elf dist/console/
-          cp pkg_bootstrap/build/bootstrap_installer dist/console/
-          cp build/fpkg_assets/manifest.json dist/console/
-          cp build/jailpanion-bootstrap-v0.1.0.fpkg dist/console/
-          cp build/generated/icon0.png dist/console/
-          cp build/generated/jailpanion-mark-1024.png dist/console/
-          cp build/generated/jailpanion-monochrome-1024.png dist/console/
+          set -euo pipefail
+          cp daemon/build/jailpaniond.elf dist/jailpaniond.elf
+          cp prx_plugin/build/jailpanion_status.prx dist/jailpanion_status.prx
+          cp build/pkg_staging/manifest.json dist/manifest.json
+          cp build/generated/icon0.png dist/icon0.png
 
       - name: Upload console artifacts
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
-          name: jailpanion-console-v0.1.0
-          path: dist/console/*
+          name: jailpanion-console-${{ env.RELEASE_VERSION }}
+          path: |
+            dist/jailpaniond.elf
+            dist/jailpanion_status.prx
+            dist/Jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.pkg
+            dist/manifest.json
+            dist/icon0.png
+          if-no-files-found: error
 
-  release-console:
+  publish-console-release:
     name: Publish v0.1.0 console/PKG release assets
-    needs: [build-console]
+    needs: build-console
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
       - name: Download console artifacts
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v5
         with:
-          name: jailpanion-console-v0.1.0
-          path: dist/console
+          name: jailpanion-console-${{ env.RELEASE_VERSION }}
+          path: dist
+
+      - name: Remove obsolete misnamed package asset (if present)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete-asset "${{ env.RELEASE_TAG }}" "jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.fpkg" -y || true
 
       - name: Create or update v0.1.0 release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Release $RELEASE_TAG already exists; updating assets."
-          else
-            if git rev-parse "$RELEASE_TAG" >/dev/null 2>&1; then
-              gh release create "$RELEASE_TAG" --title "Jailpanion $RELEASE_TAG" --generate-notes --verify-tag
-            else
-              gh release create "$RELEASE_TAG" --title "Jailpanion $RELEASE_TAG" --generate-notes --target "$GITHUB_SHA"
-            fi
-          fi
-          gh release upload "$RELEASE_TAG" \
-            dist/console/jailpanion-bootstrap-v0.1.0.fpkg \
-            dist/console/jailpaniond.elf \
-            dist/console/jailpanion_status.prx \
-            dist/console/manifest.json \
-            dist/console/icon0.png \
-            --clobber
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: Jailpanion v${{ env.RELEASE_VERSION }}
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+          body_path: RELEASE_NOTES_v0.1.0.md
+          files: |
+            dist/jailpaniond.elf
+            dist/jailpanion_status.prx
+            dist/Jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.pkg
+            dist/manifest.json
+            dist/icon0.png
+          fail_on_unmatched_files: true
