@@ -1,0 +1,18 @@
+{
+  "name": "Jailpanion Hello Test",
+  "version": "0.1.3b2",
+  "title_id": "JPHL00001",
+  "assets": [
+    {
+      "source": "icon0.png",
+      "target": "/data/jailpanion/icon0.png",
+      "mode": "0644",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "install_steps": [
+    "This is a minimal hello-world test PKG for PS4 FW 13.52.",
+    "It does not install the daemon or plugin.",
+    "It only writes /data/jailpanion/hello.log on launch."
+  ]
+}

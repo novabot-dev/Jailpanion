@@ -242,47 +242,27 @@ jobs:
             --out build/generated \
             --appiconset build/generated/AppIcon.appiconset
 
-      - name: Stage sce_sys/param.sfo and icon0.png (match OpenOrbis Makefile)
+      - name: Stage sce_sys/icon0.png and runtime modules
         shell: bash
         run: |
           set -euo pipefail
           PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
-          mkdir -p build/pkg_staging/sce_sys
+          mkdir -p build/pkg_staging/sce_sys build/pkg_staging/sce_module build/pkg_staging/sce_sys/about
           cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
-          # Generate param.sfo using PkgTool.Core (match OpenOrbis Makefile exactly)
-          "$PKGTOOL" sfo_new build/pkg_staging/sce_sys/param.sfo
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value "01.00"
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo ATTRIBUTE --type Integer --maxsize 4 --value 0
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo CATEGORY --type Utf8 --maxsize 4 --value "gd"
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "IV0000-JPHL00001_00-JAILPANIONHELLO0"
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo DOWNLOAD_DATA_SIZE --type Integer --maxsize 4 --value 0
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo SYSTEM_VER --type Integer --maxsize 4 --value 0
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value "Jailpanion Hello 13.52 Test"
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "JPHL00001"
-          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
-
-      - name: Stage runtime modules (libc.prx, libSceFios2.prx, right.sprx)
-        shell: bash
-        run: |
-          set -euo pipefail
+          # Copy runtime modules from toolchain if present
           OO="$OO_PS4_TOOLCHAIN"
-          mkdir -p build/pkg_staging/sce_module build/pkg_staging/sce_sys/about
-          # Copy from toolchain if present
           LIBC_PRX="$(find "$OO" -type f -name 'libc.prx' | head -n1 || true)"
           FIOS_PRX="$(find "$OO" -type f -name 'libSceFios2.prx' | head -n1 || true)"
           RIGHT_SPRX="$(find "$OO" -type f -name 'right.sprx' | head -n1 || true)"
           if [ -z "$LIBC_PRX" ]; then
             curl -fL --retry 3 -o build/pkg_staging/sce_module/libc.prx \
               "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/piglet/sce_module/libc.prx"
-            LIBC_PRX=build/pkg_staging/sce_module/libc.prx
           else
             cp "$LIBC_PRX" build/pkg_staging/sce_module/libc.prx
           fi
           if [ -z "$FIOS_PRX" ]; then
             curl -fL --retry 3 -o build/pkg_staging/sce_module/libSceFios2.prx \
               "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/piglet/sce_module/libSceFios2.prx"
-            FIOS_PRX=build/pkg_staging/sce_module/libSceFios2.prx
           else
             cp "$FIOS_PRX" build/pkg_staging/sce_module/libSceFios2.prx
           fi
@@ -292,33 +272,27 @@ jobs:
           echo "== sce_sys/about =="
           ls -la build/pkg_staging/sce_sys/about || true
 
-      - name: Build PKG using create-gp4 + PkgTool.Core (match OpenOrbis Makefile exactly)
+      - name: Assemble hello test assets
+        run: |
+          set -euo pipefail
+          mkdir -p build/pkg_assets
+          cp build/generated/icon0.png build/pkg_assets/icon0.png
+
+      - name: Build fake-signed PS4 PKG (LibOrbisPkg/PkgTool.Core via build_pkg.py)
         shell: bash
         run: |
           set -euo pipefail
           PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
-          CREATE_GP4="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'create-gp4' | grep -v windows | head -n1 || true)"
-          if [ -z "$CREATE_GP4" ]; then
-            echo "create-gp4 not found in toolchain"
-            exit 1
-          fi
-          chmod +x "$CREATE_GP4" 2>/dev/null || true
-          # Run create-gp4 from the staging directory with relative paths (like OpenOrbis Makefile)
-          cd build/pkg_staging
-          # Build file list with relative paths from staging dir
-          FILES="eboot.bin sce_sys/param.sfo sce_sys/icon0.png"
-          for f in sce_module/*; do [ -f "$f" ] && FILES="$FILES $f"; done
-          for f in sce_sys/about/*; do [ -f "$f" ] && FILES="$FILES $f"; done
-          echo "Creating GP4 with files (relative): $FILES"
-          "$CREATE_GP4" -out Jailpanion.gp4 --content-id="IV0000-JPHL00001_00-JAILPANIONHELLO0" --files $FILES
-          test -s Jailpanion.gp4
-          # Build PKG
-          "$PKGTOOL" pkg_build Jailpanion.gp4 ../dist
-          test -s ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg
-          cp ../dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg ../dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
-          cd ../..
-          # Verify PKG magic
-          python -c "import sys; f=open('dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg','rb'); magic=f.read(4); assert magic == b'\x7fCNT', 'Bad PKG magic: %r' % magic; print('PKG magic OK')"
+          # Ensure sce_sys icon exists for package.
+          cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
+          python scripts/build_pkg.py \
+            --assets build/pkg_assets \
+            --manifest-template pkg_bootstrap/hello_manifest.json \
+            --staging build/pkg_staging \
+            --gp4 build/pkg_staging/Jailpanion.gp4 \
+            --output-dir dist \
+            --pkg-name Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg \
+            --pkgtool "$PKGTOOL"
 
       - name: Upload hello test artifact
         uses: actions/upload-artifact@v4
