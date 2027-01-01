@@ -196,45 +196,38 @@ jobs:
       - name: Build bootstrap installer (host test binary)
         run: make -C pkg_bootstrap clean all
 
-      - name: Build PS4 bootstrap eboot.bin (OpenOrbis)
+      - name: Build PS4 hello eboot.bin (OpenOrbis)
         shell: bash
         run: |
           set -euo pipefail
           OO="$OO_PS4_TOOLCHAIN"
           CLANG="${{ steps.oosdk.outputs.clang }}"
           CREATE_FSELF="${{ steps.oosdk.outputs.create_fself }}"
-          mkdir -p build/pkg_staging/sce_sys build/pkg_assets
-          # Compile PS4 installer ELF (FreeBSD x86_64, OpenOrbis headers/libs).
+          mkdir -p build/pkg_staging/sce_sys build/pkg_staging/x64/Debug
+          # Compile PS4 hello ELF (FreeBSD x86_64, OpenOrbis headers/libs) - match OpenOrbis Makefile exactly.
           INCLUDE_DIR="$OO/include"
           if [ ! -d "$INCLUDE_DIR" ]; then INCLUDE_DIR="$(find "$OO" -type d -name include | head -n1)"; fi
           CFLAGS_COMMON=(--target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -fno-stack-protector -isysroot "$OO" -isystem "$INCLUDE_DIR" -I pkg_bootstrap/include -DJP_CONSOLE_TARGET=1 -O2 -Wall -Wextra)
-          "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/installer.c -o build/pkg_staging/installer.o
-          "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/sha256.c -o build/pkg_staging/sha256.o
-          "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/hello_main.c -o build/pkg_staging/main.o
+          "$CLANG" "${CFLAGS_COMMON[@]}" -c pkg_bootstrap/src/hello_main.c -o build/pkg_staging/x64/Debug/main.o
           # Link as PS4 ELF. Use lld from toolchain if present.
           LLD="$(find "$OO" -type f -name 'ld.lld' | head -n1 || true)"
           if [ -z "$LLD" ]; then LLD="$(command -v ld.lld lld 2>/dev/null | head -n1 || true)"; fi
           LINKER="${LLD:-ld.lld}"
           LINK_X="$(find "$OO" -name 'link.x' | head -n1 || true)"
           CRT1="$(find "$OO" -name 'crt1.o' | head -n1 || true)"
-          CRTI="$(find "$OO" -name 'crti.o' | head -n1 || true)"
-          CRTN="$(find "$OO" -name 'crtn.o' | head -n1 || true)"
-          CRTBEGIN="$(find "$OO" -name 'crtbegin*.o' | head -n1 || true)"
-          CRTEND="$(find "$OO" -name 'crtend*.o' | head -n1 || true)"
           LIBDIR="$(find "$OO" -type d -name lib | head -n1 || true)"
           if [ -z "$LINK_X" ] || [ -z "$LIBDIR" ]; then
             echo "Missing link.x or lib dir in OO toolchain"; find "$OO" -maxdepth 3 -type f | sort | head -120; exit 1
           fi
           echo "link.x=$LINK_X crt1=$CRT1 libdir=$LIBDIR linker=$LINKER"
-          # Match OpenOrbis sample: objects/libs then crt1.o at end.
           LINK_ARGS=(-m elf_x86_64 -pie --script "$LINK_X" --eh-frame-hdr "-L$LIBDIR")
-          LINK_ARGS+=(build/pkg_staging/installer.o build/pkg_staging/sha256.o build/pkg_staging/main.o)
+          LINK_ARGS+=(build/pkg_staging/x64/Debug/main.o)
           LINK_ARGS+=(-lc -lkernel)
-          [ -n "$CRT1" ] && [ -f "$CRT1" ] && LINK_ARGS+=("$CRT1")
+          if [ -n "$CRT1" ] && [ -f "$CRT1" ]; then LINK_ARGS+=("$CRT1"); fi
           "$LINKER" "${LINK_ARGS[@]}" -o build/pkg_staging/installer.elf
           file build/pkg_staging/installer.elf || true
           readelf -h build/pkg_staging/installer.elf | head -20 || true
-          # Fake-sign as eboot.bin (OpenOrbis create-fself).
+          # Fake-sign as eboot.bin (OpenOrbis create-fself). Match OpenOrbis sample flags exactly.
           "$CREATE_FSELF" -in build/pkg_staging/installer.elf -out build/pkg_staging/eboot.bin --eboot "eboot.bin" --paid 0x3800000000000011
           test -s build/pkg_staging/eboot.bin
           ls -la build/pkg_staging/installer.elf build/pkg_staging/eboot.bin
@@ -246,28 +239,36 @@ jobs:
             --out build/generated \
             --appiconset build/generated/AppIcon.appiconset
 
-      - name: Assemble payload assets
+      - name: Stage sce_sys/param.sfo and icon0.png (match OpenOrbis Makefile)
+        shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/pkg_assets
-          cp daemon/build/jailpaniond.elf build/pkg_assets/jailpaniond.elf
-          cp prx_plugin/build/jailpanion_status.prx build/pkg_assets/jailpanion_status.prx
-          cp pkg_bootstrap/assets/config.json build/pkg_assets/config.json
-          cp build/generated/icon0.png build/pkg_assets/icon0.png
+          PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
+          mkdir -p build/pkg_staging/sce_sys
+          cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
+          # Generate param.sfo using PkgTool.Core (match OpenOrbis Makefile exactly)
+          "$PKGTOOL" sfo_new build/pkg_staging/sce_sys/param.sfo
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo APP_VER --type Utf8 --maxsize 8 --value "01.00"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo ATTRIBUTE --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo CATEGORY --type Utf8 --maxsize 4 --value "gd"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo CONTENT_ID --type Utf8 --maxsize 48 --value "IV0000-JPHL00001_00-JAILPANIONHELLO0"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo DOWNLOAD_DATA_SIZE --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo SYSTEM_VER --type Integer --maxsize 4 --value 0
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo TITLE --type Utf8 --maxsize 128 --value "Jailpanion Hello 13.52 Test"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value "JPHL00001"
+          "$PKGTOOL" sfo_setentry build/pkg_staging/sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value "01.00"
 
-      - name: Stage OpenOrbis runtime modules (required for eboot startup)
+      - name: Stage runtime modules (libc.prx, libSceFios2.prx, right.sprx)
         shell: bash
         run: |
           set -euo pipefail
           OO="$OO_PS4_TOOLCHAIN"
           mkdir -p build/pkg_staging/sce_module build/pkg_staging/sce_sys/about
-          # Include libc/libSceFios2 modules if present in toolchain (required by many OpenOrbis apps).
+          # Copy from toolchain if present
           LIBC_PRX="$(find "$OO" -type f -name 'libc.prx' | head -n1 || true)"
           FIOS_PRX="$(find "$OO" -type f -name 'libSceFios2.prx' | head -n1 || true)"
           RIGHT_SPRX="$(find "$OO" -type f -name 'right.sprx' | head -n1 || true)"
-          echo "libc.prx=$LIBC_PRX"
-          echo "libSceFios2.prx=$FIOS_PRX"
-          echo "right.sprx=$RIGHT_SPRX"
           if [ -z "$LIBC_PRX" ]; then
             curl -fL --retry 3 -o build/pkg_staging/sce_module/libc.prx \
               "https://raw.githubusercontent.com/OpenOrbis/OpenOrbis-PS4-Toolchain/master/samples/piglet/sce_module/libc.prx"
@@ -288,36 +289,42 @@ jobs:
           echo "== sce_sys/about =="
           ls -la build/pkg_staging/sce_sys/about || true
 
-      - name: Build fake-signed PS4 PKG (LibOrbisPkg/PkgTool.Core)
+      - name: Build PKG using create-gp4 + PkgTool.Core (match OpenOrbis Makefile exactly)
         shell: bash
         run: |
           set -euo pipefail
           PKGTOOL="${{ steps.pkgtool.outputs.pkgtool }}"
-          # Ensure sce_sys icon exists for package.
-          cp build/generated/icon0.png build/pkg_staging/sce_sys/icon0.png
-          python scripts/build_pkg.py \
-            --assets build/pkg_assets \
-            --manifest-template pkg_bootstrap/manifest.json \
-            --staging build/pkg_staging \
-            --gp4 build/pkg_staging/Jailpanion.gp4 \
-            --output-dir dist \
-            --pkg-name Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg \
-            --pkgtool "$PKGTOOL"
+          CREATE_GP4="$(find "$OO_PS4_TOOLCHAIN" -type f -name 'create-gp4' | grep -v windows | head -n1 || true)"
+          if [ -z "$CREATE_GP4" ]; then
+            echo "create-gp4 not found in toolchain"
+            exit 1
+          fi
+          chmod +x "$CREATE_GP4" 2>/dev/null || true
+          # Build file list for create-gp4 (match OpenOrbis Makefile: eboot.bin sce_sys/param.sfo sce_sys/icon0.png sce_module/* sce_sys/about/*)
+          FILES="build/pkg_staging/eboot.bin build/pkg_staging/sce_sys/param.sfo build/pkg_staging/sce_sys/icon0.png"
+          for f in build/pkg_staging/sce_module/*; do [ -f "$f" ] && FILES="$FILES $f"; done
+          for f in build/pkg_staging/sce_sys/about/*; do [ -f "$f" ] && FILES="$FILES $f"; done
+          echo "Creating GP4 with files: $FILES"
+          "$CREATE_GP4" -out build/pkg_staging/Jailpanion.gp4 --content-id="IV0000-JPHL00001_00-JAILPANIONHELLO0" --files $FILES
+          test -s build/pkg_staging/Jailpanion.gp4
+          # Build PKG
+          "$PKGTOOL" pkg_build build/pkg_staging/Jailpanion.gp4 dist
+          test -s dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg
+          cp dist/IV0000-JPHL00001_00-JAILPANIONHELLO0.pkg dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
+          # Verify PKG magic
+          python -c "
+import sys
+with open('dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg', 'rb') as f:
+    magic = f.read(4)
+    assert magic == b'\x7fCNT', f'Bad PKG magic: {magic!r}'
+    print('PKG magic OK')
+"
 
-      - name: Stage console release artifacts
-        run: |
-          set -euo pipefail
-          cp daemon/build/jailpaniond.elf dist/jailpaniond.elf
-          cp prx_plugin/build/jailpanion_status.prx dist/jailpanion_status.prx
-          cp build/pkg_staging/manifest.json dist/manifest.json
-          cp build/generated/icon0.png dist/icon0.png
-
-      - name: Upload console artifacts
+      - name: Upload hello test artifact
         uses: actions/upload-artifact@v4
         with:
-          name: jailpanion-console-${{ env.RELEASE_VERSION }}
-          path: |
-            dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
+          name: jailpanion-hello-13.52-${{ env.RELEASE_VERSION }}
+          path: dist/Jailpanion-hello-13.52-v${{ env.RELEASE_VERSION }}.pkg
           if-no-files-found: error
 
   publish-console-release:
@@ -328,17 +335,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Download console artifacts
+      - name: Download hello test artifact
         uses: actions/download-artifact@v5
         with:
-          name: jailpanion-console-${{ env.RELEASE_VERSION }}
+          name: jailpanion-hello-13.52-${{ env.RELEASE_VERSION }}
           path: dist
-
-      - name: Remove obsolete misnamed package asset (if present)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete-asset "${{ env.RELEASE_TAG }}" "jailpanion-bootstrap-v${{ env.RELEASE_VERSION }}.fpkg" -y || true
 
       - name: Create or update v0.1.3b2 release
         uses: softprops/action-gh-release@v2
@@ -350,6 +351,10 @@ jobs:
           generate_release_notes: false
           body: |
             **13.52-ONLY TEST BUILD (HELLO WORLD).**
+
+            This is a minimal OpenOrbis hello-world eboot packaged as a real fake-signed PS4 PKG to test whether PKG/eboot boot works on PS4 FW 13.52.
+            It does not install the daemon/plugin. It only writes `/data/jailpanion/hello.log` (and USB/user-data fallbacks) then exits.
+            If it still shows CE-30008-1 and no log appears, the issue is packaging/signing/module/layout, not Jailpanion installer logic.
 
             This is a minimal OpenOrbis hello-world eboot packaged as a real fake-signed PS4 PKG to test whether PKG/eboot boot works on PS4 FW 13.52.
             It does not install the daemon/plugin. It only writes `/data/jailpanion/hello.log` (and USB/user-data fallbacks) then exits.
