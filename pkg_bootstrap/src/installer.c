@@ -209,8 +209,15 @@ int jp_bootstrap_install(const jp_install_paths_t *paths,
     if (result) result->prx_installed = 1;
 
     char new_ini[8192];
-    if (jp_ini_add_plugin(ini, JP_PLUGIN_FILENAME, new_ini, sizeof(new_ini)) != 0 ||
-        jp_atomic_write(paths->plugins_ini, new_ini, strlen(new_ini), 0644) != 0) {
+    /* Write full path to plugins.ini for GoldHEN compatibility. */
+    if ((jp_ini_has_plugin(ini, prx_dst) || jp_ini_has_plugin(ini, JP_PLUGIN_FILENAME))) {
+        size_t len = strlen(ini ? ini : "");
+        if (len >= sizeof(new_ini) || jp_atomic_write(paths->plugins_ini, ini ? ini : "", len, 0644) != 0) {
+            free(ini);
+            return JP_INSTALL_ERR_IO;
+        }
+    } else if (jp_ini_add_plugin(ini, prx_dst, new_ini, sizeof(new_ini)) != 0 ||
+               jp_atomic_write(paths->plugins_ini, new_ini, strlen(new_ini), 0644) != 0) {
         free(ini);
         return JP_INSTALL_ERR_IO;
     }
